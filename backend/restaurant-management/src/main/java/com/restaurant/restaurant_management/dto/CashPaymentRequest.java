@@ -32,6 +32,10 @@ public class CashPaymentRequest {
 
     private String promotionCode;
 
+    private Long customerId;
+
+    private String customerPhone;
+
     private String note;
 }
 

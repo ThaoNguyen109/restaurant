@@ -12,6 +12,10 @@ public class CreateOrderRequest {
 
     private String note;
 
+    private Long customerId;
+
+    private String customerPhone;
+
     @Valid
     private List<OrderItemRequest> items;
 
@@ -46,5 +50,21 @@ public class CreateOrderRequest {
 
     public void setItems(List<OrderItemRequest> items) {
         this.items = items;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
+    }
+
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
     }
 }

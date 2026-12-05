@@ -11,7 +11,9 @@ import {
   addOrderItem,
   deleteOrderItem,
   updateOrderStatus,
+  assignOrderCustomer,
 } from '../../services/orderService'
+import { getCustomerByPhone } from '../../services/customerService'
 import { getAllMenuItems } from '../../services/menuItemService'
 import { getAllCombos } from '../../services/comboService'
 import { getAllCategories } from '../../services/categoryService'
@@ -93,6 +95,9 @@ function StaffDashboard() {
   const [searchDish, setSearchDish] = useState('')
   const [cart, setCart] = useState([])
   const [orderNote, setOrderNote] = useState('')
+  const [memberPhone, setMemberPhone] = useState('')
+  const [foundMember, setFoundMember] = useState(null)
+  const [lookingUpMember, setLookingUpMember] = useState(false)
   const [submittingOrder, setSubmittingOrder] = useState(false)
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false) // Mobile cart drawer
 
@@ -280,6 +285,8 @@ function StaffDashboard() {
         setActiveTableOrder(null)
         setCart([])
         setOrderNote('')
+        setMemberPhone('')
+        setFoundMember(null)
         setViewMode('ordering')
         setCartDrawerOpen(false)
       }
@@ -293,8 +300,34 @@ function StaffDashboard() {
     setShowTableModal(false)
     setCart([])
     setOrderNote('')
+    setMemberPhone(activeTableOrder?.customerPhone || '')
+    setFoundMember(activeTableOrder?.customerId ? {
+      id: activeTableOrder.customerId,
+      name: activeTableOrder.customerName,
+      phone: activeTableOrder.customerPhone,
+      tier: activeTableOrder.customerTier,
+    } : null)
     setViewMode('ordering')
     setCartDrawerOpen(false)
+  }
+
+  const handleLookupMember = async () => {
+    const phone = memberPhone.trim()
+    if (!phone) return
+    setLookingUpMember(true)
+    try {
+      const cust = await getCustomerByPhone(phone)
+      setFoundMember(cust)
+      showToast(`Đã tìm thấy thành viên: ${cust.name}`)
+      if (activeTableOrder && !activeTableOrder.customerId) {
+        await assignOrderCustomer(activeTableOrder.id, { customerId: cust.id })
+      }
+    } catch {
+      setFoundMember(null)
+      showToast('Không tìm thấy khách hàng với SĐT này (có thể tạo tại Thu ngân)')
+    } finally {
+      setLookingUpMember(false)
+    }
   }
 
   // ── Hoàn tất / Trả bàn (Thu ngân & Giải phóng) ─────────────────────
@@ -391,6 +424,9 @@ function StaffDashboard() {
     try {
       if (activeTableOrder) {
         // Đã có đơn của bàn -> Gọi thêm từng món vào đơn
+        if (foundMember && !activeTableOrder.customerId) {
+          await assignOrderCustomer(activeTableOrder.id, { customerId: foundMember.id }).catch(() => {})
+        }
         for (const item of cart) {
           await addOrderItem(activeTableOrder.id, {
             menuItemId: item.menuItemId,
@@ -405,6 +441,8 @@ function StaffDashboard() {
         await createOrder({
           tableId: selectedTable.id,
           note: orderNote.trim() || undefined,
+          customerId: foundMember?.id || undefined,
+          customerPhone: !foundMember && memberPhone.trim() ? memberPhone.trim() : undefined,
           items: cart.map(item => ({
             menuItemId: item.menuItemId,
             comboId: item.comboId,
@@ -421,6 +459,8 @@ function StaffDashboard() {
       setSelectedTable(null)
       setActiveTableOrder(null)
       setCart([])
+      setMemberPhone('')
+      setFoundMember(null)
       setCartDrawerOpen(false)
     } catch (err) {
       showToast('Lỗi gửi đơn: ' + (err.message || ''))
@@ -1163,6 +1203,40 @@ function StaffDashboard() {
 
               {/* Footer giỏ hàng */}
               <div className="cart-pane-footer">
+                {/* Gắn khách thành viên tích điểm */}
+                <div className="pos-member-attach-row">
+                  {foundMember ? (
+                    <div className="pos-member-pill">
+                      <span>Khách: <strong>{foundMember.name}</strong> ({foundMember.phone})</span>
+                      {!activeTableOrder?.customerId && (
+                        <button
+                          type="button"
+                          onClick={() => { setFoundMember(null); setMemberPhone('') }}
+                          title="Bỏ chọn"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="pos-member-input-group">
+                      <input
+                        type="tel"
+                        placeholder="SĐT khách thành viên (tích điểm)..."
+                        value={memberPhone}
+                        onChange={e => setMemberPhone(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleLookupMember}
+                        disabled={lookingUpMember || !memberPhone.trim()}
+                      >
+                        {lookingUpMember ? '...' : 'Tìm'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 {!activeTableOrder && (
                   <div className="order-general-note-wrap">
                     <span className="general-note-icon">
@@ -1187,7 +1261,7 @@ function StaffDashboard() {
                     <span className="summary-val">{formatCurrency(cartTotal)}</span>
                   </div>
                   <div className="summary-row total-highlight">
-                    <span className="summary-label">TỔNG CỘNG</span>
+                    <span className="summary-label">Tổng cộng</span>
                     <span className="summary-total-amount">{formatCurrency(cartTotal)}</span>
                   </div>
                 </div>
@@ -1209,7 +1283,7 @@ function StaffDashboard() {
                         <line x1="22" y1="2" x2="11" y2="13"></line>
                         <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                       </svg>
-                      <span>{activeTableOrder ? 'GỬI THÊM VÀO BẾP' : 'GỬI ĐƠN VÀO BẾP'}</span>
+                      <span>{activeTableOrder ? 'Gửi thêm vào bếp' : 'Gửi đơn vào bếp'}</span>
                       <span className="submit-qty">({cartTotalQty} món)</span>
                     </>
                   )}

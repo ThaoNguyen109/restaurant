@@ -97,6 +97,20 @@ public class OrderController {
     }
 
     /**
+     * PATCH /api/orders/{id}/customer
+     * Gắn hoặc cập nhật khách hàng thành viên cho đơn hàng
+     */
+    @PatchMapping("/{id}/customer")
+    public ResponseEntity<OrderResponse> assignCustomer(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body
+    ) {
+        Long customerId = body.get("customerId") != null ? Long.valueOf(body.get("customerId").toString()) : null;
+        String customerPhone = body.get("customerPhone") != null ? body.get("customerPhone").toString() : null;
+        return ResponseEntity.ok(orderService.assignCustomer(id, customerId, customerPhone));
+    }
+
+    /**
      * DELETE /api/orders/{id}
      * Xóa đơn hàng
      */

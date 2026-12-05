@@ -24,6 +24,45 @@ export function getUsername() {
 }
 
 /**
+ * Lấy họ tên hiển thị
+ */
+export function getFullName() {
+  return localStorage.getItem('userFullName') || null
+}
+
+/**
+ * Lấy customerId (nếu là tài khoản CUSTOMER)
+ */
+export function getCustomerId() {
+  const id = localStorage.getItem('customerId')
+  return id ? Number(id) : null
+}
+
+export function isCustomerLoggedIn() {
+  return isAuthenticated() && getRole()?.toUpperCase() === 'CUSTOMER'
+}
+
+/**
+ * Lưu phiên đăng nhập sau khi login/register thành công
+ */
+export function saveAuthSession(authResp, fallbackUsername = '') {
+  if (!authResp?.token) return
+  localStorage.setItem('token', authResp.token)
+  localStorage.setItem('userRole', authResp.role || 'STAFF')
+  localStorage.setItem('username', authResp.username || fallbackUsername)
+  if (authResp.fullName) {
+    localStorage.setItem('userFullName', authResp.fullName)
+  } else {
+    localStorage.removeItem('userFullName')
+  }
+  if (authResp.customerId != null) {
+    localStorage.setItem('customerId', String(authResp.customerId))
+  } else {
+    localStorage.removeItem('customerId')
+  }
+}
+
+/**
  * Parse payload của JWT token (không verify signature phía client)
  */
 function parseJwtPayload(token) {
@@ -71,17 +110,26 @@ export function hasRole(allowedRoles) {
 
 /**
  * Đăng xuất: xóa dữ liệu trong localStorage
- * @param {string} [reason] - Lý do đăng xuất (sẽ hiển thị ở trang Login)
+ * @param {string} [reason] - Lý do đăng xuất
+ * @param {string} [redirectTo] - Đường dẫn chuyển hướng sau khi đăng xuất
  */
-export function logout(reason) {
+export function logout(reason, redirectTo) {
+  const previousRole = getRole()?.toUpperCase()
   localStorage.removeItem('token')
   localStorage.removeItem('userRole')
   localStorage.removeItem('username')
+  localStorage.removeItem('userFullName')
+  localStorage.removeItem('customerId')
 
   if (reason) {
     sessionStorage.setItem('authMessage', reason)
   }
 
-  // Redirect về trang login
-  window.location.href = '/'
+  if (redirectTo) {
+    window.location.href = redirectTo
+  } else if (previousRole === 'CUSTOMER' || window.location.pathname.startsWith('/customer')) {
+    window.location.href = '/customer/login'
+  } else {
+    window.location.href = '/'
+  }
 }

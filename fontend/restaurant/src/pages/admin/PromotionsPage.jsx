@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/AdminPages.css'
 import '../../styles/pages/admin/PromotionsPage.css'
 import {
@@ -213,82 +214,33 @@ export default function PromotionsPage() {
       }
     >
       <div className="promo-page-container">
-        {/* ── TOOLBAR: TABS LỌC & TÌM KIẾM ── */}
-        <div className="admin-toolbar">
-          <div className="admin-tabs">
-            <button
-              type="button"
-              className={`admin-tab-item ${filterStatus === 'ALL' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('ALL')}
-            >
-              <span>Tất cả</span>
-              <span className="admin-tab-count">{counts.all}</span>
-            </button>
-            <button
-              type="button"
-              className={`admin-tab-item ${filterStatus === 'ACTIVE' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('ACTIVE')}
-            >
-              <span>Đang chạy</span>
-              <span className="admin-tab-count success">{counts.active}</span>
-            </button>
-            <button
-              type="button"
-              className={`admin-tab-item ${filterStatus === 'INACTIVE' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('INACTIVE')}
-            >
-              <span>Tạm dừng</span>
-              <span className="admin-tab-count">{counts.inactive}</span>
-            </button>
-            <button
-              type="button"
-              className={`admin-tab-item ${filterStatus === 'EXPIRED' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('EXPIRED')}
-            >
-              <span>Đã hết hạn</span>
-              <span className="admin-tab-count danger">{counts.expired}</span>
-            </button>
-          </div>
-
-          <div className="admin-toolbar-right">
-            <div className="admin-search-bar">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="admin-search-icon">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                className="admin-search-input"
-                placeholder="Tìm theo mã voucher hoặc tên..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="admin-search-clear"
-                  onClick={() => setSearch('')}
-                  title="Xóa tìm kiếm"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {(filterStatus !== 'ALL' || search) && (
-              <button
-                type="button"
-                className="admin-btn-reset"
-                onClick={() => {
-                  setFilterStatus('ALL')
-                  setSearch('')
-                }}
-              >
-                ✕ Xóa lọc
-              </button>
-            )}
-          </div>
-        </div>
+        {/* ── UNIFIED FILTER CARD ── */}
+        <AdminFilterCard
+          searchPlaceholder="Tìm theo mã voucher hoặc tên khuyến mãi..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          onReset={() => {
+            setFilterStatus('ALL')
+            setSearch('')
+          }}
+          hasActiveFilters={Boolean(filterStatus !== 'ALL' || search)}
+          totalResults={filteredPromotions.length}
+          filters={[
+            {
+              id: 'status',
+              label: 'Trạng thái',
+              value: filterStatus,
+              onChange: setFilterStatus,
+              defaultValue: 'ALL',
+              options: [
+                { value: 'ALL', label: 'Tất cả khuyến mãi', count: counts.all },
+                { value: 'ACTIVE', label: 'Đang chạy', count: counts.active },
+                { value: 'INACTIVE', label: 'Tạm dừng', count: counts.inactive },
+                { value: 'EXPIRED', label: 'Đã hết hạn', count: counts.expired },
+              ],
+            },
+          ]}
+        />
 
         {/* ── BẢNG DỮ LIỆU ĐỒNG BỘ ── */}
         <div className="table-card promo-table-card">

@@ -1,19 +1,72 @@
+import { useState, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 
 function InventoryPage() {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
+
   const inventory = [
-    { id: 1, name: 'Thịt bò', unit: 'kg', quantity: 6, minLevel: 10, status: 'low' },
-    { id: 2, name: 'Gạo', unit: 'kg', quantity: 24, minLevel: 15, status: 'ok' },
-    { id: 3, name: 'Dầu ăn', unit: 'lít', quantity: 3, minLevel: 5, status: 'low' },
-    { id: 4, name: 'Muối', unit: 'kg', quantity: 8, minLevel: 2, status: 'ok' },
+    { id: 1, name: 'Thịt bò tươi', unit: 'kg', quantity: 6, minLevel: 10, status: 'low' },
+    { id: 2, name: 'Gạo tấm thơm', unit: 'kg', quantity: 24, minLevel: 15, status: 'ok' },
+    { id: 3, name: 'Dầu ăn thực vật', unit: 'lít', quantity: 3, minLevel: 5, status: 'low' },
+    { id: 4, name: 'Muối tinh', unit: 'kg', quantity: 8, minLevel: 2, status: 'ok' },
+    { id: 5, name: 'Hạt sen Huế', unit: 'kg', quantity: 12, minLevel: 5, status: 'ok' },
+    { id: 6, name: 'Tôm sú tươi', unit: 'kg', quantity: 4, minLevel: 8, status: 'low' },
   ]
+
+  const filteredInventory = useMemo(() => {
+    return inventory.filter((item) => {
+      const matchSearch =
+        !searchTerm ||
+        item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.unit.toLowerCase().includes(searchTerm.toLowerCase())
+      const matchStatus = statusFilter === 'ALL' || item.status === statusFilter
+      return matchSearch && matchStatus
+    })
+  }, [inventory, searchTerm, statusFilter])
+
+  const counts = useMemo(() => {
+    return {
+      all: inventory.length,
+      low: inventory.filter((i) => i.status === 'low').length,
+      ok: inventory.filter((i) => i.status === 'ok').length,
+    }
+  }, [inventory])
 
   return (
     <AdminLayout
       title="Quản lý kho hàng"
-      subtitle="Kho"
+      subtitle="Kho nguyên liệu"
       actions={<button className="primary-btn">+ Nhập kho</button>}
     >
+      {/* ── UNIFIED FILTER CARD ── */}
+      <AdminFilterCard
+        searchPlaceholder="Tìm kiếm nguyên liệu theo tên, đơn vị tính..."
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        onReset={() => {
+          setSearchTerm('')
+          setStatusFilter('ALL')
+        }}
+        hasActiveFilters={Boolean(searchTerm || statusFilter !== 'ALL')}
+        totalResults={filteredInventory.length}
+        filters={[
+          {
+            id: 'status',
+            label: 'Trạng thái tồn kho',
+            value: statusFilter,
+            onChange: setStatusFilter,
+            defaultValue: 'ALL',
+            options: [
+              { value: 'ALL', label: 'Tất cả nguyên liệu', count: counts.all },
+              { value: 'low', label: 'Cảnh báo sắp hết', count: counts.low },
+              { value: 'ok', label: 'Bình thường / Đủ hàng', count: counts.ok },
+            ],
+          },
+        ]}
+      />
+
       <div className="table-card">
         <table className="data-table">
           <thead>
@@ -27,22 +80,32 @@ function InventoryPage() {
             </tr>
           </thead>
           <tbody>
-            {inventory.map(item => (
-              <tr key={item.id}>
-                <td><strong>{item.name}</strong></td>
-                <td>{item.unit}</td>
-                <td>{item.quantity}</td>
-                <td>{item.minLevel}</td>
-                <td>
-                  <span className={`status-badge status-${item.status}`}>
-                    {item.status === 'low' ? 'Sắp hết' : 'Bình thường'}
-                  </span>
-                </td>
-                <td>
-                  <button className="action-btn">Cập nhật</button>
+            {filteredInventory.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
+                  Không tìm thấy nguyên liệu nào phù hợp với bộ lọc.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filteredInventory.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <strong>{item.name}</strong>
+                  </td>
+                  <td>{item.unit}</td>
+                  <td>{item.quantity}</td>
+                  <td>{item.minLevel}</td>
+                  <td>
+                    <span className={`status-badge status-${item.status}`}>
+                      {item.status === 'low' ? 'Sắp hết' : 'Bình thường'}
+                    </span>
+                  </td>
+                  <td>
+                    <button className="action-btn">Cập nhật</button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

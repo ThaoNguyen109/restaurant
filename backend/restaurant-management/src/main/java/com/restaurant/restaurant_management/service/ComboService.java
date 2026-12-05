@@ -123,16 +123,9 @@ public class ComboService {
 
     @Transactional
     public void deleteCombo(Long id) {
-
         Combo combo = findEntityById(id);
-
-        if (combo.getImage() != null) {
-            fileStorageService.deleteFile(combo.getImage());
-        }
-
         combo.setStatus("INACTIVE");
         combo.setUpdatedAt(LocalDateTime.now());
-
         comboRepository.save(combo);
     }
 

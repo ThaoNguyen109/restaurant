@@ -15,6 +15,11 @@ public class CustomerRequest {
     private String note;
     private String status;   // ACTIVE / INACTIVE / BLOCKED
 
+    // Optional account fields (khi admin tạo luôn tài khoản cho khách)
+    private String username;
+    private String password;
+    private String accountStatus; // ACTIVE / LOCKED / INACTIVE
+
     // ── Getters & Setters ──────────────────────────────────────────
 
     public String getName() { return name; }
@@ -46,4 +51,13 @@ public class CustomerRequest {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getAccountStatus() { return accountStatus; }
+    public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
 }

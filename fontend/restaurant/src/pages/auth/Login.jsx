@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import '../../styles/pages/auth/Login.css'
 import { loginUser } from '../../services/authService'
+import { saveAuthSession } from '../../utils/auth'
 
 function Login() {
   const navigate = useNavigate()
@@ -45,12 +46,12 @@ function Login() {
         password: formData.password,
       })
 
-      localStorage.setItem('token', response.token)
-      localStorage.setItem('userRole', response.role || 'STAFF')
-      localStorage.setItem('username', response.username || formData.username)
+      saveAuthSession(response, formData.username)
 
       const role = (response.role || 'STAFF').toUpperCase()
-      if (role === 'ADMIN') {
+      if (role === 'CUSTOMER') {
+        navigate('/customer/profile')
+      } else if (role === 'ADMIN') {
         navigate('/admin')
       } else if (role === 'MANAGER') {
         navigate('/manager')
@@ -158,6 +159,14 @@ function Login() {
                   {acc.label}
                 </button>
               ))}
+            </div>
+            <div style={{ marginTop: '12px', textAlign: 'center' }}>
+              <Link
+                to="/customer/login"
+                style={{ fontSize: '0.82rem', fontWeight: 600, color: '#2a4736', textDecoration: 'none' }}
+              >
+                Khách hàng thành viên? Đăng nhập &amp; xem tích điểm tại đây →
+              </Link>
             </div>
           </div>
         </form>

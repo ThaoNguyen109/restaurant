@@ -4,6 +4,7 @@ import '../../styles/pages/customer/CustomerPage.css'
 import { getAllCategories } from '../../services/categoryService'
 import { getAllMenuItems } from '../../services/menuItemService'
 import { getImageFullUrl } from '../../services/apiClient'
+import { isCustomerLoggedIn, getFullName } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 
 /* ── Format tiền VNĐ ── */
@@ -48,6 +49,8 @@ export function LotusLogo({ size = 36 }) {
 function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const loggedInCustomer = isCustomerLoggedIn()
+  const customerName = getFullName()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -83,6 +86,14 @@ function Navbar() {
         </li>
         <li>
           <Link to="/customer/menu" onClick={() => setMenuOpen(false)}>Thực đơn</Link>
+        </li>
+        <li>
+          <Link
+            to={loggedInCustomer ? '/customer/profile' : '/customer/login'}
+            onClick={() => setMenuOpen(false)}
+          >
+            {loggedInCustomer ? (customerName || 'Tài khoản') : 'Thành viên'}
+          </Link>
         </li>
         <li>
           <Link to="/customer/reservation" onClick={() => setMenuOpen(false)} className="cp-nav-cta">

@@ -24,6 +24,8 @@ public class OrderService {
     private final MenuItemRepository menuItemRepository;
     private final ComboRepository comboRepository;
     private final ComboItemRepository comboItemRepository;
+    private final CustomerRepository customerRepository;
+    private final CustomerService customerService;
     private final WebSocketEventService wsEventService;
 
     public OrderService(
@@ -33,6 +35,8 @@ public class OrderService {
             MenuItemRepository menuItemRepository,
             ComboRepository comboRepository,
             ComboItemRepository comboItemRepository,
+            CustomerRepository customerRepository,
+            CustomerService customerService,
             WebSocketEventService wsEventService
     ) {
         this.orderRepository = orderRepository;
@@ -41,6 +45,8 @@ public class OrderService {
         this.menuItemRepository = menuItemRepository;
         this.comboRepository = comboRepository;
         this.comboItemRepository = comboItemRepository;
+        this.customerRepository = customerRepository;
+        this.customerService = customerService;
         this.wsEventService = wsEventService;
     }
 
@@ -116,10 +122,21 @@ public class OrderService {
                 .discountAmount(order.getDiscountAmount())
                 .finalAmount(order.getFinalAmount())
                 .note(order.getNote())
+                .customerId(order.getCustomerId())
+                .pointsEarned(order.getPointsEarned())
+                .pointsAwarded(order.getPointsAwarded())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
                 .items(itemResponses)
                 .totalItemCount(totalCount);
+
+        if (order.getCustomerId() != null) {
+            customerRepository.findById(order.getCustomerId()).ifPresent(c -> {
+                builder.customerName(c.getName())
+                        .customerPhone(c.getPhone())
+                        .customerTier(c.getTier());
+            });
+        }
 
         if (order.getTable() != null) {
             builder.tableId(order.getTable().getId())
@@ -207,6 +224,7 @@ public class OrderService {
         order.setTable(table);
         order.setStatus("PENDING");
         order.setNote(request.getNote());
+        order.setCustomerId(resolveCustomerId(request.getCustomerId(), request.getCustomerPhone()));
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         order.setTotalAmount(BigDecimal.ZERO);
@@ -248,9 +266,17 @@ public class OrderService {
             throw new RuntimeException("Vui lòng chọn bàn để gọi món");
         }
 
+        Long resolvedCustomerId = resolveCustomerId(request.getCustomerId(), request.getCustomerPhone());
+        if (resolvedCustomerId == null) {
+            resolvedCustomerId = resolveAuthenticatedCustomerId();
+        }
+
         List<Order> activeOrders = orderRepository.findActiveOrdersByTableId(request.getTableId());
         if (!activeOrders.isEmpty()) {
             Order existingOrder = activeOrders.get(0);
+            if (existingOrder.getCustomerId() == null && resolvedCustomerId != null) {
+                existingOrder.setCustomerId(resolvedCustomerId);
+            }
             if (request.getItems() != null && !request.getItems().isEmpty()) {
                 for (OrderItemRequest itemReq : request.getItems()) {
                     OrderItem item = buildOrderItemFromRequest(itemReq);
@@ -274,7 +300,30 @@ public class OrderService {
         }
 
         // Bàn chưa có đơn mở -> tạo đơn mới
+        if (request.getCustomerId() == null && resolvedCustomerId != null) {
+            request.setCustomerId(resolvedCustomerId);
+        }
         return createOrder(request);
+    }
+
+    /**
+     * Gắn hoặc thay đổi khách hàng thành viên cho đơn hàng (để tích điểm khi thanh toán)
+     */
+    public OrderResponse assignCustomer(Long orderId, Long customerId, String customerPhone) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng với ID: " + orderId));
+        if (customerId == null && (customerPhone == null || customerPhone.isBlank())) {
+            order.setCustomerId(null);
+        } else {
+            Long resolved = resolveCustomerId(customerId, customerPhone);
+            if (resolved == null) {
+                throw new RuntimeException("Không tìm thấy khách hàng để gắn vào đơn");
+            }
+            order.setCustomerId(resolved);
+        }
+        order.setUpdatedAt(LocalDateTime.now());
+        Order saved = orderRepository.save(order);
+        return toOrderResponse(saved);
     }
 
     /**
@@ -321,12 +370,18 @@ public class OrderService {
             recalculateTotal(order);
         }
 
-        // Nếu trạng thái là COMPLETED -> đánh dấu tất cả món là SERVED (nếu chưa huỷ)
+        // Nếu trạng thái là COMPLETED -> đánh dấu tất cả món là SERVED (nếu chưa huỷ) & tích điểm nếu có khách hàng
         if ("COMPLETED".equalsIgnoreCase(newStatus)) {
             for (OrderItem item : order.getOrderItems()) {
                 if (!"CANCELLED".equalsIgnoreCase(item.getStatus())) {
                     item.setStatus("SERVED");
                 }
+            }
+            if (order.getCustomerId() != null && !Boolean.TRUE.equals(order.getPointsAwarded())) {
+                BigDecimal billAmount = order.getFinalAmount();
+                int earned = customerService.addLoyaltyPoints(order.getCustomerId(), billAmount);
+                order.setPointsEarned(earned);
+                order.setPointsAwarded(true);
             }
         }
 
@@ -559,6 +614,27 @@ public class OrderService {
 
         item.setSubtotal(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
         return item;
+    }
+
+    private Long resolveCustomerId(Long customerId, String customerPhone) {
+        if (customerId != null) {
+            return customerRepository.findById(customerId).map(Customer::getId).orElse(null);
+        }
+        if (customerPhone != null && !customerPhone.isBlank()) {
+            return customerRepository.findByPhone(customerPhone.trim()).map(Customer::getId).orElse(null);
+        }
+        return null;
+    }
+
+    private Long resolveAuthenticatedCustomerId() {
+        try {
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()))) {
+                return customerRepository.findByUserUsername(auth.getName()).map(Customer::getId).orElse(null);
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     private void recalculateTotal(Order order) {

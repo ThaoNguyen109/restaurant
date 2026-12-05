@@ -1,0 +1,440 @@
+/* ================================================================
+   ADMIN FILTER CARD COMPONENT — LOTUS ADMIN THEME
+   Unified Search & Multi-Pill Filter Container
+   ================================================================ */
+
+.admin-filter-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-filter-card:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* ── TOP SEARCH ROW ── */
+.admin-filter-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.admin-filter-search-icon {
+  position: absolute;
+  left: 14px;
+  color: #64748b;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-filter-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 38px 0 42px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  background: #ffffff;
+  outline: none;
+  font-family: inherit;
+  transition: all 0.18s ease;
+}
+
+.admin-filter-search-input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.admin-filter-search-input:hover {
+  border-color: #cbd5e1;
+}
+
+.admin-filter-search-input:focus {
+  border-color: #2a4736;
+  box-shadow: 0 0 0 3px rgba(42, 71, 54, 0.08);
+}
+
+.admin-filter-search-clear {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.admin-filter-search-clear:hover {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+/* ── DIVIDER ── */
+.admin-filter-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 12px 0 14px 0;
+  width: 100%;
+}
+
+/* ── BOTTOM FILTERS ROW ── */
+.admin-filter-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-filter-pills-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.admin-filter-right-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* ── FILTER PILL DROPDOWN ── */
+.admin-filter-pill {
+  position: relative;
+  display: inline-block;
+}
+
+.admin-filter-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 38px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: #334155;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.admin-filter-pill-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.admin-filter-pill-btn.open {
+  border-color: #2a4736;
+  box-shadow: 0 0 0 2px rgba(42, 71, 54, 0.1);
+}
+
+.admin-filter-pill-btn.active {
+  background: #f4f8f5;
+  border-color: #2a4736;
+  color: #1e3527;
+  font-weight: 600;
+}
+
+.admin-filter-pill-label {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.admin-filter-pill-btn.active .admin-filter-pill-label {
+  color: #2a4736;
+  font-weight: 600;
+}
+
+.admin-filter-pill-val {
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.admin-filter-pill-btn.active .admin-filter-pill-val {
+  color: #1e3527;
+  font-weight: 600;
+}
+
+.admin-filter-pill-count {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.admin-filter-pill-btn.active .admin-filter-pill-count {
+  color: #2a4736;
+}
+
+.admin-filter-pill-chevron {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.admin-filter-pill-chevron.open {
+  transform: rotate(180deg);
+  color: #2a4736;
+}
+
+/* ── DROPDOWN POPUP MENU ── */
+.admin-filter-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 200px;
+  max-width: 320px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  padding: 6px;
+  z-index: 100;
+  max-height: 290px;
+  overflow-y: auto;
+  animation: filterDropdownFade 0.15s ease-out;
+}
+
+.admin-filter-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: #334155;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.12s ease;
+}
+
+.admin-filter-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.admin-filter-dropdown-item.selected {
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.admin-filter-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-filter-check-icon {
+  width: 14px;
+  height: 14px;
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.admin-filter-option-count {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.admin-filter-dropdown-item.selected .admin-filter-option-count {
+  background: #d1fae5;
+  color: #047857;
+}
+
+/* ── DATE RANGE PILL ── */
+.admin-filter-date-range-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 38px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 0.82rem;
+  color: #334155;
+  transition: border-color 0.15s ease;
+}
+
+.admin-filter-date-range-pill.active {
+  border-color: #2a4736;
+  background: #f4f8f5;
+  color: #1e3527;
+}
+
+.admin-filter-date-range-pill:hover {
+  border-color: #cbd5e1;
+}
+
+.admin-filter-date-label {
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.admin-filter-date-input {
+  border: none;
+  background: transparent;
+  font-size: 0.82rem;
+  color: #1e293b;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.admin-filter-date-arrow {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.admin-filter-date-clear {
+  border: none;
+  background: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-filter-date-clear:hover {
+  color: #dc2626;
+}
+
+/* ── SEGMENTED VIEW PILL ── */
+.admin-filter-segmented-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  height: 38px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  gap: 3px;
+}
+
+.admin-filter-segmented-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.admin-filter-segmented-btn:hover {
+  color: #0f172a;
+}
+
+.admin-filter-segmented-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ── RESET / CLEAR BUTTON ── */
+.admin-filter-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 38px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.admin-filter-reset-btn:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* ── RESULT COUNT TAG ── */
+.admin-filter-count-badge {
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.admin-filter-count-badge strong {
+  color: #0f172a;
+}
+
+@keyframes filterDropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-filter-bottom-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .admin-filter-right-group {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}

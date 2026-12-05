@@ -12,7 +12,7 @@ public interface ComboRepository extends JpaRepository<Combo, Long> {
 
     boolean existsByName(String name);
 
-    boolean existsByNameAndIdNot(String name, Long id);   // Thêm dòng này
+    boolean existsByNameAndIdNot(String name, Long id);
 
     List<Combo> findByStatus(String status);
 

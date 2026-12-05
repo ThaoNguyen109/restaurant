@@ -1,21 +1,25 @@
 import { useState, useEffect, useRef } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/MenuManagement.css'
 import {
   getAllMenuItems,
   createMenuItem,
   updateMenuItem,
   updateMenuItemStatus,
+  deleteMenuItem,
 } from '../../services/menuItemService'
 import {
   getAllCategories,
   createCategory,
   updateCategory,
+  deleteCategory,
 } from '../../services/categoryService'
 import {
   getAllCombos,
   createCombo,
   updateCombo,
+  deleteCombo,
 } from '../../services/comboService'
 import { getImageFullUrl } from '../../services/apiClient'
 
@@ -498,6 +502,105 @@ function MenuPage() {
     }
   }
 
+  // --- QUẢN LÝ XÓA MỀM (ẨN) & KHÔI PHỤC (HIỂN THỊ) ---
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const openDeleteConfirm = (type, target) => {
+    setDeleteConfirm({ type, target })
+  }
+
+  const closeDeleteConfirm = () => {
+    if (deleting) return
+    setDeleteConfirm(null)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirm) return
+    const { type, target } = deleteConfirm
+    setDeleting(true)
+    try {
+      if (type === 'item') {
+        await updateMenuItemStatus(target.id, 'INACTIVE')
+        showToast(`Đã chuyển món "${target.name}" sang trạng thái Ẩn`)
+        setMenuItems((prev) =>
+          prev.map((i) => (i.id === target.id ? { ...i, status: 'INACTIVE' } : i))
+        )
+      } else if (type === 'category') {
+        await updateCategory(target.id, {
+          name: target.name,
+          description: target.description,
+          status: 'INACTIVE',
+        })
+        showToast(`Đã chuyển danh mục "${target.name}" sang trạng thái Ẩn`)
+        setCategories((prev) =>
+          prev.map((c) => (c.id === target.id ? { ...c, status: 'INACTIVE' } : c))
+        )
+      } else if (type === 'combo') {
+        const formData = new FormData()
+        formData.append('name', target.name)
+        formData.append('price', target.price)
+        formData.append('description', target.description || '')
+        formData.append('status', 'INACTIVE')
+        await updateCombo(target.id, formData)
+        showToast(`Đã chuyển combo "${target.name}" sang trạng thái Ẩn`)
+        setCombos((prev) =>
+          prev.map((c) => (c.id === target.id ? { ...c, status: 'INACTIVE' } : c))
+        )
+      }
+      setDeleteConfirm(null)
+    } catch (err) {
+      showToast(err.message || 'Thao tác thất bại', 'error')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleRestoreItem = async (item) => {
+    try {
+      await updateMenuItemStatus(item.id, 'ACTIVE')
+      showToast(`Đã khôi phục hiển thị món "${item.name}"!`)
+      setMenuItems((prev) =>
+        prev.map((i) => (i.id === item.id ? { ...i, status: 'ACTIVE' } : i))
+      )
+    } catch (err) {
+      showToast(err.message || 'Không thể khôi phục trạng thái', 'error')
+    }
+  }
+
+  const handleRestoreCategory = async (cat) => {
+    try {
+      await updateCategory(cat.id, {
+        name: cat.name,
+        description: cat.description,
+        status: 'ACTIVE',
+      })
+      showToast(`Đã khôi phục hiển thị danh mục "${cat.name}"!`)
+      setCategories((prev) =>
+        prev.map((c) => (c.id === cat.id ? { ...c, status: 'ACTIVE' } : c))
+      )
+    } catch (err) {
+      showToast(err.message || 'Không thể khôi phục danh mục', 'error')
+    }
+  }
+
+  const handleRestoreCombo = async (combo) => {
+    try {
+      const formData = new FormData()
+      formData.append('name', combo.name)
+      formData.append('price', combo.price)
+      formData.append('description', combo.description || '')
+      formData.append('status', 'ACTIVE')
+      await updateCombo(combo.id, formData)
+      showToast(`Đã khôi phục hiển thị combo "${combo.name}"!`)
+      setCombos((prev) =>
+        prev.map((c) => (c.id === combo.id ? { ...c, status: 'ACTIVE' } : c))
+      )
+    } catch (err) {
+      showToast(err.message || 'Không thể khôi phục combo', 'error')
+    }
+  }
+
   const formatCurrency = (val) => {
     if (!val) return '0 ₫'
     return Number(val).toLocaleString('vi-VN') + ' ₫'
@@ -563,21 +666,7 @@ function MenuPage() {
       }
       subtitle="Thực đơn"
       actions={
-        viewMode === 'list' ? (
-          activeTab === 'items' ? (
-            <button className="btn-primary-large" onClick={handleOpenCreateItem}>
-              + Thêm món ăn mới
-            </button>
-          ) : activeTab === 'categories' ? (
-            <button className="btn-primary-large" onClick={handleOpenCreateCategory}>
-              + Thêm danh mục mới
-            </button>
-          ) : (
-            <button className="btn-primary-large" onClick={handleOpenCreateCombo}>
-              + Thêm combo mới
-            </button>
-          )
-        ) : (
+        viewMode === 'list' ? null : (
           <button className="btn-secondary" onClick={() => setViewMode('list')}>
             ← Quay lại danh sách
           </button>
@@ -1001,8 +1090,7 @@ function MenuPage() {
 
                         <button
                           type="button"
-                          className="btn-secondary"
-                          style={{ background: '#2a4736', color: '#ffffff' }}
+                          className="combo-add-item-btn"
                           onClick={handleAddDishToCombo}
                         >
                           + Thêm vào Combo
@@ -1251,10 +1339,18 @@ function MenuPage() {
         {viewMode === 'list' && (
           <>
             {/* TABS CHUYỂN ĐỔI */}
-            <div className="admin-tabs" style={{ marginBottom: 16 }}>
+            <div className="admin-underline-tabs" style={{ marginBottom: 20 }}>
               <button
                 type="button"
-                className={`admin-tab-item ${activeTab === 'items' ? 'active' : ''}`}
+                className={`admin-line-tab ${activeTab === 'categories' ? 'active' : ''}`}
+                onClick={() => setActiveTab('categories')}
+              >
+                <span>Quản lý danh mục</span>
+                <span className="admin-tab-count">{totalCategories}</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-line-tab ${activeTab === 'items' ? 'active' : ''}`}
                 onClick={() => setActiveTab('items')}
               >
                 <span>Danh sách món ăn</span>
@@ -1262,108 +1358,63 @@ function MenuPage() {
               </button>
               <button
                 type="button"
-                className={`admin-tab-item ${activeTab === 'combos' ? 'active' : ''}`}
+                className={`admin-line-tab ${activeTab === 'combos' ? 'active' : ''}`}
                 onClick={() => setActiveTab('combos')}
               >
                 <span>Quản lý Combo</span>
                 <span className="admin-tab-count">{totalCombos}</span>
-              </button>
-              <button
-                type="button"
-                className={`admin-tab-item ${activeTab === 'categories' ? 'active' : ''}`}
-                onClick={() => setActiveTab('categories')}
-              >
-                <span>Quản lý danh mục</span>
-                <span className="admin-tab-count">{totalCategories}</span>
               </button>
             </div>
 
             {/* TAB 1: MÓN ĂN */}
             {activeTab === 'items' && (
               <>
-                <div className="admin-toolbar">
-                  {/* Status Tabs */}
-                  <div className="admin-tabs">
-                    <button
-                      type="button"
-                      className={`admin-tab-item ${!filterStatus ? 'active' : ''}`}
-                      onClick={() => setFilterStatus('')}
-                    >
-                      <span>Tất cả</span>
-                      <span className="admin-tab-count">{totalItems}</span>
+                {/* ── UNIFIED FILTER CARD (MÓN ĂN) ── */}
+                <AdminFilterCard
+                  searchPlaceholder="Tìm theo tên món ăn, nguyên liệu, mô tả..."
+                  searchValue={searchKeyword}
+                  onSearchChange={setSearchKeyword}
+                  onReset={() => {
+                    setFilterCategory('')
+                    setFilterStatus('')
+                    setSearchKeyword('')
+                  }}
+                  hasActiveFilters={Boolean(filterCategory || filterStatus || searchKeyword)}
+                  totalResults={menuItems.length}
+                  filters={[
+                    {
+                      id: 'category',
+                      label: 'Danh mục',
+                      value: filterCategory,
+                      onChange: setFilterCategory,
+                      defaultValue: '',
+                      options: [
+                        { value: '', label: 'Tất cả danh mục' },
+                        ...categories.map((cat) => ({
+                          value: String(cat.id),
+                          label: cat.name,
+                        })),
+                      ],
+                    },
+                    {
+                      id: 'status',
+                      label: 'Trạng thái món',
+                      value: filterStatus,
+                      onChange: setFilterStatus,
+                      defaultValue: '',
+                      options: [
+                        { value: '', label: 'Tất cả món', count: totalItems },
+                        { value: 'ACTIVE', label: 'Đang phục vụ', count: activeCount },
+                        { value: 'INACTIVE', label: 'Tạm ngưng', count: totalItems - activeCount },
+                      ],
+                    },
+                  ]}
+                  extraRight={
+                    <button className="primary-btn" onClick={handleOpenCreateItem} style={{ height: 38 }}>
+                      + Thêm món ăn mới
                     </button>
-                    <button
-                      type="button"
-                      className={`admin-tab-item ${filterStatus === 'ACTIVE' ? 'active' : ''}`}
-                      onClick={() => setFilterStatus('ACTIVE')}
-                    >
-                      <span>Đang phục vụ</span>
-                      <span className="admin-tab-count success">{activeCount}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`admin-tab-item ${filterStatus === 'INACTIVE' ? 'active' : ''}`}
-                      onClick={() => setFilterStatus('INACTIVE')}
-                    >
-                      <span>Tạm ngưng</span>
-                      <span className="admin-tab-count">{totalItems - activeCount}</span>
-                    </button>
-                  </div>
-
-                  {/* Right: Category select, Search box, Reset */}
-                  <div className="admin-toolbar-right">
-                    <select
-                      className="admin-filter-select"
-                      value={filterCategory}
-                      onChange={(e) => setFilterCategory(e.target.value)}
-                    >
-                      <option value="">-- Tất cả danh mục --</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="admin-search-bar">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="admin-search-icon">
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                      </svg>
-                      <input
-                        type="text"
-                        className="admin-search-input"
-                        placeholder="Tìm theo tên món ăn, nguyên liệu..."
-                        value={searchKeyword}
-                        onChange={(e) => setSearchKeyword(e.target.value)}
-                      />
-                      {searchKeyword && (
-                        <button
-                          type="button"
-                          className="admin-search-clear"
-                          onClick={() => setSearchKeyword('')}
-                          title="Xóa tìm kiếm"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-
-                    {(filterCategory || filterStatus || searchKeyword) && (
-                      <button
-                        type="button"
-                        className="admin-btn-reset"
-                        onClick={() => {
-                          setFilterCategory('')
-                          setFilterStatus('')
-                          setSearchKeyword('')
-                        }}
-                      >
-                        ✕ Xóa lọc
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  }
+                />
 
                 <div className="table-card">
                   {loading ? (
@@ -1446,29 +1497,48 @@ function MenuPage() {
                             </td>
                             <td className="price">{formatCurrency(item.price)}</td>
                             <td>
-                              <select
-                                className={`status-select-badge ${item.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
-                                value={item.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}
-                                onClick={(e) => e.stopPropagation()}
-                                onChange={(e) =>
-                                  handleQuickStatusChange(item.id, e.target.value)
-                                }
+                              <span
+                                className={`status-pill-badge ${item.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
                               >
-                                <option value="ACTIVE">Hiển thị</option>
-                                <option value="INACTIVE">Ẩn</option>
-                              </select>
+                                {item.status === 'INACTIVE' ? 'Ẩn' : 'Hiển thị'}
+                              </span>
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              <button
-                                className="action-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleOpenEditItem(item)
-                                }}
-                                title="Sửa món ăn"
-                              >
-                                Sửa
-                              </button>
+                              <div className="actions-cell-wrapper">
+                                <button
+                                  className="action-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleOpenEditItem(item)
+                                  }}
+                                  title="Sửa món ăn"
+                                >
+                                  Sửa
+                                </button>
+                                {item.status === 'INACTIVE' ? (
+                                  <button
+                                    className="action-btn restore"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleRestoreItem(item)
+                                    }}
+                                    title="Hiển thị lại món ăn"
+                                  >
+                                    Hiển thị lại
+                                  </button>
+                                ) : (
+                                  <button
+                                    className="action-btn delete"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      openDeleteConfirm('item', item)
+                                    }}
+                                    title="Ẩn món ăn"
+                                  >
+                                    Xóa
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1482,49 +1552,37 @@ function MenuPage() {
             {/* TAB 2: QUẢN LÝ COMBO */}
             {activeTab === 'combos' && (
               <>
-                <div className="filter-bar">
-                  <div className="filter-left">
-                    <div className="search-box">
-                      
-                      <input
-                        type="text"
-                        placeholder="Tìm theo tên combo, mô tả món..."
-                        value={searchComboKeyword}
-                        onChange={(e) => setSearchComboKeyword(e.target.value)}
-                      />
-                    </div>
-
-                    <select
-                      className="filter-select"
-                      value={filterComboStatus}
-                      onChange={(e) => setFilterComboStatus(e.target.value)}
-                    >
-                      <option value="">-- Tất cả trạng thái --</option>
-                      <option value="ACTIVE">Hiển thị</option>
-                      <option value="INACTIVE">Ẩn</option>
-                    </select>
-                  </div>
-
-                  <div className="filter-right">
-                    {(filterComboStatus || searchComboKeyword) && (
-                      <button
-                        className="btn-secondary"
-                        onClick={() => {
-                          setFilterComboStatus('')
-                          setSearchComboKeyword('')
-                        }}
-                      >
-                        Xóa lọc
-                      </button>
-                    )}
-                    <button className="btn-secondary" onClick={loadData} title="Làm mới">
-                      Làm mới
-                    </button>
-                    <button className="btn-primary-large" onClick={handleOpenCreateCombo}>
+                {/* ── UNIFIED FILTER CARD (COMBO) ── */}
+                <AdminFilterCard
+                  searchPlaceholder="Tìm theo tên combo, mô tả món..."
+                  searchValue={searchComboKeyword}
+                  onSearchChange={setSearchComboKeyword}
+                  onReset={() => {
+                    setFilterComboStatus('')
+                    setSearchComboKeyword('')
+                  }}
+                  hasActiveFilters={Boolean(filterComboStatus || searchComboKeyword)}
+                  totalResults={filteredCombos.length}
+                  filters={[
+                    {
+                      id: 'comboStatus',
+                      label: 'Trạng thái',
+                      value: filterComboStatus,
+                      onChange: setFilterComboStatus,
+                      defaultValue: '',
+                      options: [
+                        { value: '', label: 'Tất cả trạng thái', count: combos.length },
+                        { value: 'ACTIVE', label: 'Hiển thị' },
+                        { value: 'INACTIVE', label: 'Ẩn' },
+                      ],
+                    },
+                  ]}
+                  extraRight={
+                    <button className="primary-btn" onClick={handleOpenCreateCombo} style={{ height: 38 }}>
                       + Thêm combo mới
                     </button>
-                  </div>
-                </div>
+                  }
+                />
 
                 <div className="table-card">
                   {loading ? (
@@ -1632,29 +1690,48 @@ function MenuPage() {
                               {formatCurrency(combo.price)}
                             </td>
                             <td>
-                              <select
-                                className={`status-select-badge ${combo.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
-                                value={combo.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}
-                                onClick={(e) => e.stopPropagation()}
-                                onChange={(e) =>
-                                  handleQuickComboStatusChange(combo, e.target.value)
-                                }
+                              <span
+                                className={`status-pill-badge ${combo.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
                               >
-                                <option value="ACTIVE">Hiển thị</option>
-                                <option value="INACTIVE">Ẩn</option>
-                              </select>
+                                {combo.status === 'INACTIVE' ? 'Ẩn' : 'Hiển thị'}
+                              </span>
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              <button
-                                className="action-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleOpenEditCombo(combo)
-                                }}
-                                title="Sửa combo"
-                              >
-                                Sửa
-                              </button>
+                              <div className="actions-cell-wrapper">
+                                <button
+                                  className="action-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleOpenEditCombo(combo)
+                                  }}
+                                  title="Sửa combo"
+                                >
+                                  Sửa
+                                </button>
+                                {combo.status === 'INACTIVE' ? (
+                                  <button
+                                    className="action-btn restore"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleRestoreCombo(combo)
+                                    }}
+                                    title="Hiển thị lại combo"
+                                  >
+                                    Hiển thị lại
+                                  </button>
+                                ) : (
+                                  <button
+                                    className="action-btn delete"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      openDeleteConfirm('combo', combo)
+                                    }}
+                                    title="Ẩn combo"
+                                  >
+                                    Xóa
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1667,94 +1744,179 @@ function MenuPage() {
 
             {/* TAB 3: DANH MỤC */}
             {activeTab === 'categories' && (
-              <div className="table-card">
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-                  <button className="btn-primary-large" onClick={handleOpenCreateCategory}>
-                    + Thêm danh mục mới
-                  </button>
-                </div>
-
-                {loading ? (
-                  <div className="table-loading-state">
-                    <div className="spinner" />
-                    <p>Đang tải danh mục...</p>
-                  </div>
-                ) : categories.length === 0 ? (
-                  <div className="table-empty-state">
-                    
-                    <p>Chưa có danh mục nào.</p>
-                    <button
-                      className="btn-primary-large"
-                      onClick={handleOpenCreateCategory}
-                      style={{ marginTop: 14 }}
-                    >
-                      + Thêm danh mục ngay
+              <>
+                {/* ── UNIFIED FILTER CARD (DANH MỤC) ── */}
+                <AdminFilterCard
+                  searchPlaceholder="Tìm theo tên danh mục, mô tả..."
+                  searchValue={searchCategoryKeyword}
+                  onSearchChange={setSearchCategoryKeyword}
+                  onReset={() => {
+                    setFilterCategoryStatus('')
+                    setSearchCategoryKeyword('')
+                  }}
+                  hasActiveFilters={Boolean(filterCategoryStatus || searchCategoryKeyword)}
+                  totalResults={filteredCategories.length}
+                  filters={[
+                    {
+                      id: 'categoryStatus',
+                      label: 'Trạng thái',
+                      value: filterCategoryStatus,
+                      onChange: setFilterCategoryStatus,
+                      defaultValue: '',
+                      options: [
+                        { value: '', label: 'Tất cả trạng thái', count: categories.length },
+                        { value: 'ACTIVE', label: 'Hiển thị', count: activeCategoriesCount },
+                        { value: 'INACTIVE', label: 'Ẩn', count: categories.length - activeCategoriesCount },
+                      ],
+                    },
+                  ]}
+                  extraRight={
+                    <button className="primary-btn" onClick={handleOpenCreateCategory} style={{ height: 38 }}>
+                      + Thêm danh mục mới
                     </button>
-                  </div>
-                ) : (
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '80px' }}>ID</th>
-                        <th>Tên danh mục</th>
-                        <th>Mô tả</th>
-                        <th>Trạng thái</th>
-                        <th style={{ textAlign: 'right' }}>Hành động</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {categories.map((cat) => (
-                        <tr
-                          key={cat.id}
-                          className="clickable-row"
-                          onClick={() => handleOpenEditCategory(cat)}
-                          style={{ cursor: 'pointer' }}
-                          title="Bấm để xem chi tiết và chỉnh sửa danh mục"
-                        >
-                          <td>
-                            <strong>#{cat.id}</strong>
-                          </td>
-                          <td>
-                            <strong style={{ color: '#1e3527', fontSize: '0.95rem' }}>
-                              {cat.name}
-                            </strong>
-                          </td>
-                          <td style={{ color: '#6a7e71' }}>{cat.description || '—'}</td>
-                          <td>
-                            <select
-                              className={`status-select-badge ${cat.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
-                              value={cat.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={(e) =>
-                                handleQuickCategoryStatusChange(cat, e.target.value)
-                              }
-                            >
-                              <option value="ACTIVE">Hiển thị</option>
-                              <option value="INACTIVE">Ẩn</option>
-                            </select>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              className="action-btn"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleOpenEditCategory(cat)
-                              }}
-                              title="Sửa danh mục"
-                            >
-                              Sửa
-                            </button>
-                          </td>
+                  }
+                />
+
+                <div className="table-card">
+                  {loading ? (
+                    <div className="table-loading-state">
+                      <div className="spinner" />
+                      <p>Đang tải danh mục...</p>
+                    </div>
+                  ) : filteredCategories.length === 0 ? (
+                    <div className="table-empty-state">
+                      <p>Không tìm thấy danh mục nào phù hợp.</p>
+                      <button
+                        className="btn-primary-large"
+                        onClick={handleOpenCreateCategory}
+                        style={{ marginTop: 14 }}
+                      >
+                        + Thêm danh mục ngay
+                      </button>
+                    </div>
+                  ) : (
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '80px' }}>ID</th>
+                          <th>Tên danh mục</th>
+                          <th>Mô tả</th>
+                          <th>Trạng thái</th>
+                          <th style={{ textAlign: 'right' }}>Hành động</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+                      </thead>
+                      <tbody>
+                        {filteredCategories.map((cat) => (
+                          <tr
+                            key={cat.id}
+                            className="clickable-row"
+                            onClick={() => handleOpenEditCategory(cat)}
+                            style={{ cursor: 'pointer' }}
+                            title="Bấm để xem chi tiết và chỉnh sửa danh mục"
+                          >
+                            <td>
+                              <strong>#{cat.id}</strong>
+                            </td>
+                            <td>
+                              <strong style={{ color: '#1e3527', fontSize: '0.95rem' }}>
+                                {cat.name}
+                              </strong>
+                            </td>
+                            <td style={{ color: '#6a7e71' }}>{cat.description || '—'}</td>
+                            <td>
+                              <span
+                                className={`status-pill-badge ${cat.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}`}
+                              >
+                                {cat.status === 'INACTIVE' ? 'Ẩn' : 'Hiển thị'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div className="actions-cell-wrapper">
+                                <button
+                                  className="action-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleOpenEditCategory(cat)
+                                  }}
+                                  title="Sửa danh mục"
+                                >
+                                  Sửa
+                                </button>
+                                {cat.status === 'INACTIVE' ? (
+                                  <button
+                                    className="action-btn restore"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleRestoreCategory(cat)
+                                    }}
+                                    title="Hiển thị lại danh mục"
+                                  >
+                                    Hiển thị lại
+                                  </button>
+                                ) : (
+                                  <button
+                                    className="action-btn delete"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      openDeleteConfirm('category', cat)
+                                    }}
+                                    title="Ẩn danh mục"
+                                  >
+                                    Xóa
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </>
             )}
           </>
         )}
       </div>
+
+      {/* ========================================================
+          MODAL XÁC NHẬN XÓA (CHUYỂN TRẠNG THÁI SANG ẨN)
+          ======================================================== */}
+      {deleteConfirm && (
+        <div className="menu-modal-overlay" onClick={closeDeleteConfirm}>
+          <div className="menu-dialog-confirm" onClick={(e) => e.stopPropagation()}>
+            <div className="menu-dialog-warning-icon">!</div>
+            <h3>
+              {deleteConfirm.type === 'item' && `Xác nhận xóa món "${deleteConfirm.target?.name}"?`}
+              {deleteConfirm.type === 'category' && `Xác nhận xóa danh mục "${deleteConfirm.target?.name}"?`}
+              {deleteConfirm.type === 'combo' && `Xác nhận xóa combo "${deleteConfirm.target?.name}"?`}
+            </h3>
+            <p>
+              {deleteConfirm.type === 'item' && 'Món ăn sẽ được chuyển sang trạng thái "Ẩn" và không hiển thị cho khách hàng. Bạn có thể khôi phục bất cứ lúc nào.'}
+              {deleteConfirm.type === 'category' && 'Danh mục sẽ được chuyển sang trạng thái "Ẩn". Các món ăn thuộc danh mục vẫn được lưu trữ an toàn.'}
+              {deleteConfirm.type === 'combo' && 'Combo sẽ được chuyển sang trạng thái "Ẩn" và tạm ngừng bán. Bạn có thể khôi phục bất cứ lúc nào.'}
+            </p>
+            <div className="menu-dialog-actions">
+              <button
+                type="button"
+                className="menu-btn-cancel"
+                onClick={closeDeleteConfirm}
+                disabled={deleting}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="menu-btn-delete-confirm"
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? 'Đang xử lý...' : 'Xác nhận xóa (Ẩn)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================
           TOAST NOTIFICATION

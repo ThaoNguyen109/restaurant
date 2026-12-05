@@ -8,6 +8,7 @@ import { getActivePromotions, calculatePromotion } from '../../services/promotio
 import { getActiveTables, getTableById } from '../../services/tableService'
 import { createCustomerOrder, getCustomerActiveOrders } from '../../services/orderService'
 import { getImageFullUrl } from '../../services/apiClient'
+import { getCustomerId } from '../../utils/auth'
 import { subscribeWebSocket } from '../../services/websocketService'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 import { LotusLogo } from './CustomerPage'
@@ -233,6 +234,7 @@ export default function CustomerOrderPage() {
   const [cart, setCart] = useState([])
   const [showCartDrawer, setShowCartDrawer] = useState(false)
   const [orderGeneralNote, setOrderGeneralNote] = useState('')
+  const [memberPhoneInput, setMemberPhoneInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // 6. Ghi chú cho từng món
@@ -546,9 +548,12 @@ export default function CustomerOrderPage() {
         finalNote = finalNote ? `${finalNote} | ${promoNote}` : promoNote
       }
 
+      const loggedCustomerId = getCustomerId()
       const payload = {
         tableId: Number(tableId),
         note: finalNote || undefined,
+        customerId: loggedCustomerId || undefined,
+        customerPhone: memberPhoneInput.trim() || undefined,
         items: cart.map((i) => ({
           menuItemId: i.itemType === 'MENU_ITEM' ? i.id : undefined,
           comboId: i.itemType === 'COMBO' ? i.id : undefined,
@@ -1060,6 +1065,21 @@ export default function CustomerOrderPage() {
 
                   {/* Ghi chú chung cho đơn */}
                   <div className="cop-drawer-general-note">
+                    <label>Số điện thoại tích điểm (không bắt buộc):</label>
+                    <input
+                      type="tel"
+                      placeholder="Nhập SĐT thành viên để tích điểm sau khi thanh toán..."
+                      value={memberPhoneInput}
+                      onChange={(e) => setMemberPhoneInput(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '10px',
+                        border: '1px solid #d1d5db',
+                        fontSize: '0.88rem',
+                        marginBottom: '10px',
+                      }}
+                    />
                     <label>Ghi chú chung cho Nhà Bếp (nếu có):</label>
                     <textarea
                       rows="2"

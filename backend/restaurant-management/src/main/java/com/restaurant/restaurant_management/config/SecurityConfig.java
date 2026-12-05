@@ -63,7 +63,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                 // ── Public endpoints ──────────────────────────────────
-                .requestMatchers("/api/auth/login").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/register-customer").permitAll()
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/email/**").permitAll()
@@ -88,11 +88,23 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/promotions").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/promotions/calculate").permitAll()
 
+                // ── Customer Portal (Khách hàng đăng nhập xem thông tin & lịch sử) ──
+                .requestMatchers("/api/customer-portal/**")
+                        .hasAnyRole("CUSTOMER", "ADMIN")
+
+                // ── Users: chỉ ADMIN ─────────────────────────────────
+                .requestMatchers("/api/users", "/api/users/**")
+                        .hasRole("ADMIN")
+
                 // ── Customers ────────────────────────────────────────
                 .requestMatchers(HttpMethod.GET, "/api/customers", "/api/customers/**")
                         .hasAnyRole("ADMIN", "MANAGER", "WAITER", "STAFF", "RECEPTIONIST", "CASHIER")
+                .requestMatchers(HttpMethod.POST, "/api/customers/*/account")
+                        .hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers(HttpMethod.PATCH, "/api/customers/*/account/**")
+                        .hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/customers", "/api/customers/*/points")
-                        .hasAnyRole("ADMIN", "MANAGER", "WAITER", "RECEPTIONIST", "CASHIER")
+                        .hasAnyRole("ADMIN", "MANAGER", "WAITER", "STAFF", "RECEPTIONIST", "CASHIER")
                 .requestMatchers(HttpMethod.PUT, "/api/customers/**")
                         .hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers(HttpMethod.DELETE, "/api/customers/**")

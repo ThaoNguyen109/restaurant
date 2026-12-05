@@ -352,20 +352,16 @@ body {
 }
 
 .admin-layout__title .subtitle {
-  margin: 0 0 6px;
-  color: #d86888;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.72rem;
+  display: none;
 }
 
 .admin-layout__title h1 {
   margin: 0;
-  font-size: 1.75rem;
-  color: #122218;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 1.35rem;
+  color: #d86888;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .admin-layout__content {

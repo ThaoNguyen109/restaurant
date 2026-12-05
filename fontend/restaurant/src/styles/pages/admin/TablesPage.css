@@ -424,8 +424,8 @@
 }
 
 .tbl-act-btn {
-  flex: 1;
-  padding: 5px 8px;
+  flex: none;
+  padding: 5px 14px;
   border-radius: 5px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
@@ -435,6 +435,7 @@
   font-family: inherit;
   transition: all 0.15s ease;
   color: #475569;
+  white-space: nowrap;
 }
 
 .tbl-act-btn.edit:hover {
@@ -445,12 +446,14 @@
 
 .tbl-act-btn.delete {
   color: #991b1b;
-  border-color: #fee2e2;
+  background: #fef2f2;
+  border-color: #fca5a5;
+  font-weight: 700;
 }
 
 .tbl-act-btn.delete:hover {
-  background: #fef2f2;
-  border-color: #fca5a5;
+  background: #fee2e2;
+  border-color: #f87171;
   color: #dc2626;
 }
 
@@ -527,7 +530,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 /* ── 5. State Box (Loading / Empty) ───────────────────────────── */

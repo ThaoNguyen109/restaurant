@@ -760,6 +760,170 @@
   color: #1e293b;
 }
 
+/* ── Loyalty / Customer Accumulation Box ─────────────────────────── */
+.cashier-loyalty-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cashier-loyalty-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cashier-loyalty-search {
+  display: flex;
+  gap: 6px;
+}
+
+.cashier-loyalty-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.cashier-loyalty-search input:focus {
+  border-color: #2a4736;
+  box-shadow: 0 0 0 2px rgba(42, 71, 54, 0.1);
+}
+
+.cashier-loyalty-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #2a4736;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cashier-loyalty-btn:hover:not(:disabled) {
+  background: #1e3527;
+}
+
+.cashier-loyalty-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cashier-loyalty-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 130px;
+  overflow-y: auto;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 6px;
+}
+
+.cashier-loyalty-result-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.cashier-loyalty-result-item:hover {
+  background: #ecfdf5;
+  border-color: #86efac;
+}
+
+.cashier-loyalty-card {
+  background: linear-gradient(135deg, #f0fdf4 0%, #fffbeb 100%);
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cashier-loyalty-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cashier-loyalty-name {
+  font-weight: 700;
+  color: #1e3527;
+  font-size: 0.9rem;
+}
+
+.cashier-loyalty-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.cashier-loyalty-tier {
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.cashier-loyalty-earn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  color: #047857;
+  font-weight: 600;
+}
+
+.cashier-loyalty-quick-form {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cashier-loyalty-quick-form input {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.8rem;
+  outline: none;
+}
+
 /* ── Print Styles ───────────────────────────────────────────────── */
 @media print {
   body * {

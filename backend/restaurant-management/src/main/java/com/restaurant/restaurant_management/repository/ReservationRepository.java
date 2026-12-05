@@ -40,4 +40,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("SELECT COUNT(r) FROM Reservation r WHERE r.reservationDate = :today " +
            "AND r.status IN ('PENDING', 'CONFIRMED')")
     long countTodayReservations(@Param("today") LocalDate today);
+
+    /** Lấy lịch sử đặt bàn theo customerId hoặc SĐT khách */
+    @Query("SELECT r FROM Reservation r WHERE " +
+           "(:customerId IS NOT NULL AND r.customerId = :customerId) OR " +
+           "(:phone IS NOT NULL AND :phone <> '' AND r.customerPhone = :phone) " +
+           "ORDER BY r.reservationDate DESC, r.reservationTime DESC")
+    List<Reservation> findByCustomerIdOrPhone(@Param("customerId") Long customerId,
+                                              @Param("phone") String phone);
 }

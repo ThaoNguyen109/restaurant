@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import Login from '../pages/auth/Login'
 import AdminDashboard from '../pages/admin/AdminDashboard'
+import UsersPage from '../pages/admin/UsersPage'
 import EmployeesPage from '../pages/admin/EmployeesPage'
 import OrdersPage from '../pages/admin/OrdersPage'
 import InventoryPage from '../pages/admin/InventoryPage'
@@ -19,6 +20,8 @@ import CustomerPage from '../pages/customer/CustomerPage'
 import CustomerMenuPage from '../pages/customer/CustomerMenuPage'
 import CustomerReservationPage from '../pages/customer/CustomerReservationPage'
 import CustomerOrderPage from '../pages/customer/CustomerOrderPage'
+import CustomerAuthPage from '../pages/customer/CustomerAuthPage'
+import CustomerProfilePage from '../pages/customer/CustomerProfilePage'
 import StaffReservationsPage from '../pages/staff/StaffReservationsPage'
 import VNPayReturnPage from '../pages/payment/VNPayReturnPage'
 import ProtectedRoute from '../components/ProtectedRoute'
@@ -73,6 +76,18 @@ export const router = createBrowserRouter([
     path: '/customer',
     element: <CustomerPage />,
   },
+  {
+    path: '/customer/login',
+    element: <CustomerAuthPage />,
+  },
+  {
+    path: '/customer/profile',
+    element: <CustomerProfilePage />,
+  },
+  {
+    path: '/customer/account',
+    element: <CustomerProfilePage />,
+  },
 
   // ── Admin (chỉ ADMIN) ─────────────────────────────────────────────
   {
@@ -84,10 +99,18 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/admin/users',
+    element: (
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <UsersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/admin/employees',
     element: (
       <ProtectedRoute allowedRoles={['ADMIN']}>
-        <EmployeesPage />
+        <UsersPage />
       </ProtectedRoute>
     ),
   },

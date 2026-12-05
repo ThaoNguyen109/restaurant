@@ -1,11 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import '../../styles/pages/staff/CashierPage.css'
-import { getAllOrders, updateOrderStatus, getOrderStats, getOrderById } from '../../services/orderService'
+import { getAllOrders, updateOrderStatus, getOrderStats, getOrderById, assignOrderCustomer } from '../../services/orderService'
 import { getRole } from '../../utils/auth'
 import { createVNPayUrl, processPaymentCheckout } from '../../services/paymentService'
 import { getActivePromotions, calculatePromotion } from '../../services/promotionService'
+import { getAllCustomers, getCustomerById, createCustomer } from '../../services/customerService'
 import { subscribeWebSocket } from '../../services/websocketService'
+
+const TIER_LABELS = {
+  BRONZE: 'Đồng',
+  SILVER: 'Bạc',
+  GOLD: 'Vàng',
+  VIP: 'VIP Kim Cương',
+}
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0)
@@ -50,6 +58,16 @@ function CashierPage() {
   const [showBillModal, setShowBillModal] = useState(false)
   const [toast, setToast] = useState(null)
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString('vi-VN'))
+
+  // ── Khách hàng thành viên & Tích điểm ────────────────────────────
+  const [attachedCustomer, setAttachedCustomer] = useState(null)
+  const [customerSearchKw, setCustomerSearchKw] = useState('')
+  const [customerResults, setCustomerResults] = useState([])
+  const [searchingCustomer, setSearchingCustomer] = useState(false)
+  const [showQuickCreateCust, setShowQuickCreateCust] = useState(false)
+  const [quickCustName, setQuickCustName] = useState('')
+  const [quickCustPhone, setQuickCustPhone] = useState('')
+  const [creatingQuickCust, setCreatingQuickCust] = useState(false)
 
   const showToast = (message) => {
     setToast(message)
@@ -98,6 +116,108 @@ function CashierPage() {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  // Đồng bộ khách hàng đã gắn với đơn hàng đang chọn
+  useEffect(() => {
+    setCustomerResults([])
+    setShowQuickCreateCust(false)
+    if (!selectedOrder || !selectedOrder.customerId) {
+      setAttachedCustomer(null)
+      return
+    }
+    let mounted = true
+    getCustomerById(selectedOrder.customerId)
+      .then((c) => {
+        if (mounted && c) setAttachedCustomer(c)
+      })
+      .catch(() => {
+        if (mounted && selectedOrder.customerName) {
+          setAttachedCustomer({
+            id: selectedOrder.customerId,
+            name: selectedOrder.customerName,
+            phone: selectedOrder.customerPhone,
+            tier: selectedOrder.customerTier || 'BRONZE',
+            loyaltyPoints: 0,
+          })
+        }
+      })
+    return () => { mounted = false }
+  }, [selectedOrder?.id, selectedOrder?.customerId])
+
+  const handleSearchCustomer = async (e) => {
+    e?.preventDefault()
+    const kw = customerSearchKw.trim()
+    if (!kw) return
+    setSearchingCustomer(true)
+    setShowQuickCreateCust(false)
+    try {
+      const list = await getAllCustomers({ keyword: kw })
+      if (Array.isArray(list) && list.length === 1) {
+        await handleAttachCustomer(list[0])
+      } else if (Array.isArray(list) && list.length > 1) {
+        setCustomerResults(list)
+      } else {
+        setCustomerResults([])
+        setQuickCustPhone(/^[0-9+\s]{8,15}$/.test(kw) ? kw : '')
+        setQuickCustName(/^[0-9+\s]{8,15}$/.test(kw) ? '' : kw)
+        setShowQuickCreateCust(true)
+        showToast('Không tìm thấy khách hàng. Bạn có thể tạo nhanh thẻ thành viên!')
+      }
+    } catch (err) {
+      showToast('Lỗi tìm khách hàng: ' + (err.message || ''))
+    } finally {
+      setSearchingCustomer(false)
+    }
+  }
+
+  const handleAttachCustomer = async (cust) => {
+    if (!selectedOrder) return
+    try {
+      await assignOrderCustomer(selectedOrder.id, { customerId: cust.id })
+      setAttachedCustomer(cust)
+      setCustomerResults([])
+      setCustomerSearchKw('')
+      setShowQuickCreateCust(false)
+      setSelectedOrder((prev) => (prev ? { ...prev, customerId: cust.id, customerName: cust.name, customerPhone: cust.phone, customerTier: cust.tier } : prev))
+      showToast(`Đã gắn khách hàng ${cust.name} vào đơn #${selectedOrder.id}`)
+    } catch (err) {
+      showToast('Không thể gắn khách hàng: ' + (err.message || ''))
+    }
+  }
+
+  const handleDetachCustomer = async () => {
+    if (!selectedOrder) return
+    try {
+      await assignOrderCustomer(selectedOrder.id, { customerId: null })
+      setAttachedCustomer(null)
+      setSelectedOrder((prev) => (prev ? { ...prev, customerId: null, customerName: null, customerPhone: null, customerTier: null } : prev))
+    } catch (err) {
+      showToast('Không thể bỏ gắn khách hàng: ' + (err.message || ''))
+    }
+  }
+
+  const handleQuickCreateCustomer = async (e) => {
+    e.preventDefault()
+    if (!quickCustName.trim() || !quickCustPhone.trim()) {
+      showToast('Vui lòng nhập họ tên và số điện thoại!')
+      return
+    }
+    setCreatingQuickCust(true)
+    try {
+      const created = await createCustomer({
+        name: quickCustName.trim(),
+        phone: quickCustPhone.trim(),
+        status: 'ACTIVE',
+      })
+      await handleAttachCustomer(created)
+      setQuickCustName('')
+      setQuickCustPhone('')
+    } catch (err) {
+      showToast('Không thể tạo khách hàng: ' + (err.message || ''))
+    } finally {
+      setCreatingQuickCust(false)
+    }
+  }
 
   // Tiếp nhận đơn hàng vừa hoàn tất khi chuyển hướng từ VNPay Return
   useEffect(() => {
@@ -271,10 +391,14 @@ function CashierPage() {
         discountAmount: discountAmount,
         discountPercent: discountPercent,
         promotionCode: selectedPromoCode || undefined,
+        customerId: attachedCustomer?.id || undefined,
         note: `Thanh toán tại quầy - Bàn ${selectedOrder.tableNumber || 'Mang về'}`
       })
 
-      showToast(`Thanh toán thành công đơn #${selectedOrder.id} - Bàn ${selectedOrder.tableNumber}!`)
+      const ptsMsg = paymentRecord?.pointsEarned > 0
+        ? ` (+${paymentRecord.pointsEarned} điểm tích lũy)`
+        : ''
+      showToast(`Thanh toán thành công đơn #${selectedOrder.id} - Bàn ${selectedOrder.tableNumber}${ptsMsg}!`)
       setVnpayUrl('')
       setVnpayLoading(false)
       const completedData = {
@@ -288,6 +412,10 @@ function CashierPage() {
         cashGiven: numCashGiven,
         changeAmount,
         promotionCode: selectedPromoCode || activeOrder?.promotionCode,
+        customerId: paymentRecord?.customerId ?? attachedCustomer?.id,
+        customerName: paymentRecord?.customerName ?? attachedCustomer?.name,
+        customerPhone: paymentRecord?.customerPhone ?? attachedCustomer?.phone,
+        pointsEarned: paymentRecord?.pointsEarned ?? (attachedCustomer ? Math.floor(finalTotal / 10000) : 0),
         paidAt: paymentRecord?.createdAt || new Date().toISOString()
       }
       completedOrderRef.current = completedData
@@ -381,6 +509,7 @@ function CashierPage() {
       createVNPayUrl({
         orderId: selectedOrder.id,
         amount: finalTotal,
+        customerId: attachedCustomer?.id || undefined,
         orderInfo: `Thanh toan don ${selectedOrder.id} - Ban ${selectedOrder.tableNumber}`,
         returnUrl: returnUrl,
       })
@@ -422,6 +551,7 @@ function CashierPage() {
       const res = await createVNPayUrl({
         orderId: selectedOrder.id,
         amount: finalTotal,
+        customerId: attachedCustomer?.id || undefined,
         orderInfo: `Thanh toan don ${selectedOrder.id} - Ban ${selectedOrder.tableNumber}`
       })
       if (res.paymentUrl) {
@@ -677,6 +807,19 @@ function CashierPage() {
                       <span className="price" style={{ color: '#16a34a' }}>{formatCurrency(finalTotal)}</span>
                     </div>
 
+                    {activeOrder.customerName && (
+                      <div className="cashier-cash-summary">
+                        <div className="cashier-calc-row">
+                          <span>Khách hàng:</span>
+                          <strong>{activeOrder.customerName} ({activeOrder.customerPhone || `#${activeOrder.customerId}`})</strong>
+                        </div>
+                        <div className="cashier-calc-row">
+                          <span>Điểm tích lũy cộng thêm:</span>
+                          <strong style={{ color: '#d97706' }}>+{activeOrder.pointsEarned || 0} điểm</strong>
+                        </div>
+                      </div>
+                    )}
+
                     {activeOrder.paymentMethod === 'CASH' && numCashGiven > 0 && (
                       <div className="cashier-cash-summary">
                         <div className="cashier-calc-row">
@@ -717,6 +860,138 @@ function CashierPage() {
                 </div>
               ) : (
                 <div className="cashier-payment-column">
+                  {/* Khối Khách hàng thành viên & Tích điểm */}
+                  <div className="cashier-loyalty-box">
+                    <div className="cashier-loyalty-head">
+                      <span>Khách hàng &amp; Tích điểm</span>
+                      {attachedCustomer && (
+                        <button
+                          type="button"
+                          onClick={handleDetachCustomer}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#dc2626',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Bỏ chọn
+                        </button>
+                      )}
+                    </div>
+
+                    {attachedCustomer ? (
+                      <div className="cashier-loyalty-card">
+                        <div className="cashier-loyalty-card-top">
+                          <span className="cashier-loyalty-name">{attachedCustomer.name}</span>
+                          <span className="cashier-loyalty-tier">
+                            {TIER_LABELS[attachedCustomer.tier] || attachedCustomer.tier || 'Đồng'}
+                          </span>
+                        </div>
+                        <div className="cashier-loyalty-meta">
+                          <span>SĐT: {attachedCustomer.phone || '—'}</span>
+                          <span>•</span>
+                          <span>Hiện có: <strong>{(attachedCustomer.loyaltyPoints || 0).toLocaleString('vi-VN')} pts</strong></span>
+                        </div>
+                        <div className="cashier-loyalty-earn-bar">
+                          <span>Tích điểm hóa đơn này:</span>
+                          <span>+{Math.floor(finalTotal / 10000)} điểm</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <form className="cashier-loyalty-search" onSubmit={handleSearchCustomer}>
+                          <input
+                            type="text"
+                            placeholder="Nhập SĐT hoặc tên khách..."
+                            value={customerSearchKw}
+                            onChange={(e) => setCustomerSearchKw(e.target.value)}
+                          />
+                          <button
+                            type="submit"
+                            className="cashier-loyalty-btn"
+                            disabled={searchingCustomer || !customerSearchKw.trim()}
+                          >
+                            {searchingCustomer ? '...' : 'Tìm'}
+                          </button>
+                        </form>
+
+                        {customerResults.length > 0 && (
+                          <div className="cashier-loyalty-results">
+                            {customerResults.slice(0, 5).map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                className="cashier-loyalty-result-item"
+                                onClick={() => handleAttachCustomer(c)}
+                              >
+                                <span><strong>{c.name}</strong> ({c.phone || 'Chưa có SĐT'})</span>
+                                <span className="cashier-loyalty-tier">{TIER_LABELS[c.tier] || 'Đồng'}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {showQuickCreateCust ? (
+                          <form className="cashier-loyalty-quick-form" onSubmit={handleQuickCreateCustomer}>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#1e3527' }}>
+                              Tạo nhanh thẻ thành viên mới
+                            </div>
+                            <input
+                              type="text"
+                              placeholder="Họ và tên khách *"
+                              value={quickCustName}
+                              onChange={(e) => setQuickCustName(e.target.value)}
+                              required
+                            />
+                            <input
+                              type="tel"
+                              placeholder="Số điện thoại *"
+                              value={quickCustPhone}
+                              onChange={(e) => setQuickCustPhone(e.target.value)}
+                              required
+                            />
+                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                              <button
+                                type="button"
+                                onClick={() => setShowQuickCreateCust(false)}
+                                style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.76rem', cursor: 'pointer' }}
+                              >
+                                Hủy
+                              </button>
+                              <button
+                                type="submit"
+                                className="cashier-loyalty-btn"
+                                disabled={creatingQuickCust}
+                              >
+                                {creatingQuickCust ? 'Đang lưu...' : 'Tạo & Gắn đơn'}
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowQuickCreateCust(true)}
+                            style={{
+                              alignSelf: 'flex-start',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#047857',
+                              fontSize: '0.76rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            + Đăng ký nhanh khách thành viên
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+
                   <div className="cashier-calc-section">
                     <div className="cashier-calc-row">
                       <span>Tạm tính ({selectedOrder?.items?.length || 0} món):</span>
@@ -966,6 +1241,9 @@ function CashierPage() {
                 <div>
                   <div><strong>Hóa đơn:</strong> #ORD-{activeOrder.id}</div>
                   <div><strong>Bàn:</strong> {activeOrder.tableNumber}</div>
+                  {activeOrder.customerName && (
+                    <div><strong>Khách hàng:</strong> {activeOrder.customerName}</div>
+                  )}
                   {isOrderPaid && (
                     <div><strong>Hình thức:</strong> {effectivePaymentMethod === 'VNPAY' ? 'VNPay' : 'Tiền mặt'}</div>
                   )}
@@ -1011,6 +1289,11 @@ function CashierPage() {
                   <div style={{ fontSize: '0.8rem', marginTop: '6px', color: '#475569' }}>
                     <div>Tiền khách đưa: {formatCurrency(numCashGiven)}</div>
                     <div>Tiền thừa: {formatCurrency(changeAmount)}</div>
+                  </div>
+                )}
+                {isOrderPaid && activeOrder.customerName && (
+                  <div style={{ fontSize: '0.8rem', marginTop: '6px', color: '#047857', fontWeight: 600 }}>
+                    Điểm tích lũy cộng thêm: +{activeOrder.pointsEarned || 0} điểm
                   </div>
                 )}
                 <p style={{ margin: '14px 0 0', fontStyle: 'italic', fontSize: '0.8rem', textAlign: 'center' }}>

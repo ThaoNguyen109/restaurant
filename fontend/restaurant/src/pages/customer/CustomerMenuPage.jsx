@@ -4,6 +4,7 @@ import '../../styles/pages/customer/CustomerMenuPage.css'
 import { getAllCategories } from '../../services/categoryService'
 import { getAllMenuItems } from '../../services/menuItemService'
 import { getImageFullUrl } from '../../services/apiClient'
+import { isCustomerLoggedIn, getFullName } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 import { LotusLogo } from './CustomerPage'
 
@@ -210,7 +211,13 @@ export default function CustomerMenuPage() {
         <div className="cmp-nav-links">
           <Link to="/customer" className="cmp-nav-link">Trang chủ</Link>
           <Link to="/customer#about" className="cmp-nav-link">Giới thiệu</Link>
-          <Link to="/customer#reservation" className="cmp-nav-btn">
+          <Link
+            to={isCustomerLoggedIn() ? '/customer/profile' : '/customer/login'}
+            className="cmp-nav-link"
+          >
+            {isCustomerLoggedIn() ? (getFullName() || 'Tài khoản') : 'Thành viên'}
+          </Link>
+          <Link to="/customer/reservation" className="cmp-nav-btn">
             🌸 Đặt bàn ngay
           </Link>
         </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/OrdersPage.css'
 import {
   getAllOrders,
@@ -308,125 +309,46 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        {/* ── 2. STATUS TABS (Dạng Tab chuẩn thanh ngang) ───────── */}
-        <div className="admin-underline-tabs">
-          {Object.values(STATUS_CONFIG).map(st => {
-            const count = statusCounts[st.key] || 0
-            const isActive = statusFilter === st.key
-            let badgeCls = ''
-            if (st.key === 'PENDING' && count > 0) badgeCls = ' warning'
-            else if (st.key === 'COMPLETED') badgeCls = ' success'
-            else if (st.key === 'CANCELLED' && count > 0) badgeCls = ' danger'
-            else if ((st.key === 'PREPARING' || st.key === 'SERVING') && count > 0) badgeCls = ' info'
-
-            return (
-              <button
-                key={st.key}
-                type="button"
-                className={`admin-line-tab${isActive ? ' active' : ''}`}
-                onClick={() => setStatusFilter(st.key)}
-              >
-                <span>{st.label}</span>
-                <span className={`admin-tab-count${badgeCls}`}>{count}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* ── 3. SEARCH & DATE FILTER ROW (Thanh tìm kiếm dài & nổi bật + Từ ngày đến ngày) ── */}
-        <div className="admin-toolbar" style={{ alignItems: 'center', marginBottom: 16 }}>
-          {/* Thanh tìm kiếm NỔI BẬT & DÀI ở bên trái */}
-          <div className="admin-search-bar" style={{ minWidth: 320, flex: 1 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="admin-search-icon">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              className="admin-search-input"
-              placeholder="Tìm kiếm mã đơn (#101), số bàn, món ăn, ghi chú..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                className="admin-search-clear"
-                onClick={() => setSearchTerm('')}
-                title="Xóa tìm kiếm"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Cụm lọc ngày & xóa lọc bên phải */}
-          <div className="admin-toolbar-right">
-            {/* Cụm chọn Từ ngày đến ngày */}
-            <div className="admin-date-range-group" style={{ height: 44, borderRadius: 12 }}>
-              <div className="admin-date-field">
-                <span className="admin-date-label">Từ:</span>
-                <input
-                  type="date"
-                  className="admin-date-picker"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  title="Chọn ngày bắt đầu"
-                />
-              </div>
-              <span className="admin-date-arrow">→</span>
-              <div className="admin-date-field">
-                <span className="admin-date-label">Đến:</span>
-                <input
-                  type="date"
-                  className="admin-date-picker"
-                  value={endDate}
-                  onChange={e => setEndDate(e.target.value)}
-                  title="Chọn ngày kết thúc"
-                />
-              </div>
-              {(startDate || endDate) && (
-                <button
-                  type="button"
-                  className="admin-date-clear-btn"
-                  onClick={() => { setStartDate(''); setEndDate(''); }}
-                  title="Xóa lọc khoảng ngày"
-                  style={{
-                    border: 'none',
-                    background: '#f1f5f9',
-                    color: '#64748b',
-                    cursor: 'pointer',
-                    padding: '2px 7px',
-                    fontSize: '0.82rem',
-                    lineHeight: 1,
-                    borderRadius: 6,
-                    fontWeight: 'bold',
-                    marginLeft: 2
-                  }}
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {/* Nút Xóa lọc tổng */}
-            {(searchTerm || statusFilter !== 'ALL' || startDate || endDate) && (
-              <button
-                type="button"
-                className="admin-btn-reset"
-                style={{ height: 44, borderRadius: 12 }}
-                onClick={() => {
-                  setSearchTerm('')
-                  setStatusFilter('ALL')
-                  setStartDate('')
-                  setEndDate('')
-                }}
-              >
-                ✕ Xóa lọc
-              </button>
-            )}
-          </div>
-        </div>
+        {/* ── UNIFIED FILTER CARD ── */}
+        <AdminFilterCard
+          searchPlaceholder="Tìm kiếm mã đơn (#101), số bàn, món ăn, ghi chú..."
+          searchValue={searchTerm}
+          onSearchChange={setSearchTerm}
+          onReset={() => {
+            setSearchTerm('')
+            setStatusFilter('ALL')
+            setStartDate('')
+            setEndDate('')
+          }}
+          hasActiveFilters={Boolean(searchTerm || statusFilter !== 'ALL' || startDate || endDate)}
+          totalResults={orders.length}
+          filters={[
+            {
+              id: 'status',
+              label: 'Trạng thái đơn',
+              value: statusFilter,
+              onChange: setStatusFilter,
+              defaultValue: 'ALL',
+              options: Object.values(STATUS_CONFIG).map((st) => ({
+                value: st.key,
+                label: st.label,
+                count: statusCounts[st.key] || 0,
+              })),
+            },
+          ]}
+        >
+          <AdminFilterCard.DateRange
+            label="Khoảng ngày"
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            onClear={() => {
+              setStartDate('')
+              setEndDate('')
+            }}
+          />
+        </AdminFilterCard>
 
         {/* ── 3. DATA VIEW: TABLE ─────────────────────────────────── */}
         {loading ? (

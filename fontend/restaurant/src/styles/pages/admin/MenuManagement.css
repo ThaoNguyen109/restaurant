@@ -348,7 +348,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Status badge dropdown */
+/* Status display badge (non-dropdown) */
+.status-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.status-pill-badge.ACTIVE {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #bbf7d0;
+}
+
+.status-pill-badge.INACTIVE {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+}
+
+/* Status badge dropdown (legacy) */
 .status-select-badge {
   padding: 3px 8px;
   border-radius: 4px;
@@ -737,4 +763,244 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* =========================================================
+   COMBO FORM — Item Builder Layout
+   ========================================================= */
+
+.combo-items-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.combo-item-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.combo-item-add-row select {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  background: #fff;
+  color: #0f172a;
+}
+
+.combo-item-add-row select:focus {
+  outline: none;
+  border-color: #2a4736;
+}
+
+.qty-input-box {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.qty-btn {
+  width: 32px;
+  height: 34px;
+  border: none;
+  background: #f8fafc;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.qty-btn:hover {
+  background: #e2e8f0;
+}
+
+.qty-val {
+  min-width: 36px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f172a;
+  padding: 0 6px;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  line-height: 34px;
+}
+
+.combo-add-item-btn {
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: none;
+  background: #2a4736;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.combo-add-item-btn:hover {
+  background: #1e3528;
+}
+
+
+/* =========================================================
+   ACTION BUTTONS & DELETE CONFIRM MODAL
+   ========================================================= */
+
+.action-btn.delete {
+  color: #dc2626;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.action-btn.delete:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.action-btn.restore {
+  color: #047857;
+  border-color: #bbf7d0;
+  background: #ecfdf5;
+}
+
+.action-btn.restore:hover {
+  background: #d1fae5;
+  border-color: #86efac;
+  color: #065f46;
+}
+
+.actions-cell-wrapper {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.menu-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: menu-fade 0.18s ease;
+}
+
+@keyframes menu-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.menu-dialog-confirm {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
+  text-align: center;
+  animation: menu-up 0.18s ease;
+}
+
+@keyframes menu-up {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.menu-dialog-warning-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 auto 12px;
+}
+
+.menu-dialog-confirm h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.menu-dialog-confirm p {
+  margin: 0 0 20px;
+  color: #64748b;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.menu-dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.menu-btn-cancel {
+  flex: 1;
+  padding: 8px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.menu-btn-cancel:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.menu-btn-delete-confirm {
+  flex: 1;
+  padding: 8px 14px;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.menu-btn-delete-confirm:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.menu-btn-delete-confirm:disabled,
+.menu-btn-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

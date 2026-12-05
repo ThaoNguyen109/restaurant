@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { createReservation } from '../../services/reservationService'
+import { getMyCustomerProfile } from '../../services/customerService'
+import { isCustomerLoggedIn, getFullName } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 import { LotusLogo } from './CustomerPage'
 import '../../styles/pages/customer/CustomerReservationPage.css'
@@ -32,9 +34,23 @@ export default function CustomerReservationPage() {
     'Thực đơn ăn chay thanh tịnh',
   ]
 
-  // Cuộn lên đầu trang khi vào trang
+  // Cuộn lên đầu trang khi vào trang & điền sẵn thông tin nếu khách hàng đã đăng nhập
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (isCustomerLoggedIn()) {
+      getMyCustomerProfile()
+        .then((p) => {
+          if (p) {
+            setForm((prev) => ({
+              ...prev,
+              name: prev.name || p.name || '',
+              phone: prev.phone || p.phone || '',
+              email: prev.email || p.email || '',
+            }))
+          }
+        })
+        .catch(() => {})
+    }
   }, [])
 
   const handleChange = (e) => {
@@ -145,6 +161,12 @@ export default function CustomerReservationPage() {
           <Link to="/customer" className="crp-nav-link">Trang chủ</Link>
           <Link to="/customer#about" className="crp-nav-link">Giới thiệu</Link>
           <Link to="/customer/menu" className="crp-nav-link">Thực đơn</Link>
+          <Link
+            to={isCustomerLoggedIn() ? '/customer/profile' : '/customer/login'}
+            className="crp-nav-link"
+          >
+            {isCustomerLoggedIn() ? (getFullName() || 'Tài khoản') : 'Thành viên'}
+          </Link>
           <span className="crp-nav-badge">Đặt bàn trực tuyến</span>
         </div>
       </nav>

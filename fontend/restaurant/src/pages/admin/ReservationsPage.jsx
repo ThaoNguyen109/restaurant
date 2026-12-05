@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/ReservationsPage.css'
 import {
   getAllReservations,
@@ -339,111 +340,65 @@ export default function ReservationsPage() {
           </div>
         </div>
 
-        {/* ── 2. STATUS TABS (Hàng trạng thái) ──────────────────── */}
-        <div style={{ marginBottom: 12 }}>
-          <div className="admin-tabs">
-            {FILTER_TABS.map(tab => {
-              const count = tab.key === ''
-                ? stats.all
-                : reservations.filter(r => r.status === tab.key).length
-              const isActive = filterStatus === tab.key
-              let countCls = ''
-              if (tab.key === 'PENDING') countCls = ' warning'
-              else if (tab.key === 'CONFIRMED' || tab.key === 'COMPLETED') countCls = ' success'
-              else if (tab.key === 'CANCELLED') countCls = ' danger'
-              else if (tab.key === 'SEATED') countCls = ' info'
-
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`admin-tab-item${isActive ? ' active' : ''}`}
-                  onClick={() => setFilterStatus(tab.key)}
-                >
-                  <span>{tab.label}</span>
-                  <span className={`admin-tab-count${countCls}`}>{count}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* ── 2. SEARCH & DATE FILTER ROW (Thanh tìm kiếm bên trái dài & đẹp) ── */}
-        <div className="admin-toolbar" style={{ alignItems: 'center', marginBottom: 16 }}>
-          {/* Thanh tìm kiếm bên trái dài và đẹp */}
-          <div className="admin-search-bar" style={{ minWidth: 320, flex: 1 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="admin-search-icon">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+        {/* ── UNIFIED FILTER CARD ── */}
+        <AdminFilterCard
+          searchPlaceholder="Tìm khách hàng theo tên, số điện thoại, email..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          onReset={handleClearFilters}
+          hasActiveFilters={Boolean(search || filterStatus || datePreset !== 'ALL' || filterDate)}
+          totalResults={reservations.length}
+          filters={[
+            {
+              id: 'status',
+              label: 'Trạng thái đặt bàn',
+              value: filterStatus,
+              onChange: setFilterStatus,
+              defaultValue: '',
+              options: FILTER_TABS.map((tab) => ({
+                value: tab.key,
+                label: tab.label,
+                count:
+                  tab.key === ''
+                    ? stats.all
+                    : reservations.filter((r) => r.status === tab.key).length,
+              })),
+            },
+            {
+              id: 'datePreset',
+              label: 'Thời gian',
+              value: datePreset,
+              onChange: (val) => {
+                setDatePreset(val)
+                if (val !== 'CUSTOM') setFilterDate('')
+              },
+              defaultValue: 'ALL',
+              options: [
+                { value: 'ALL', label: 'Mọi ngày' },
+                { value: 'TODAY', label: 'Hôm nay', count: stats.today },
+                { value: 'TOMORROW', label: 'Ngày mai' },
+                { value: 'CUSTOM', label: filterDate ? `Ngày: ${filterDate}` : 'Chọn ngày cụ thể' },
+              ],
+            },
+          ]}
+        >
+          {datePreset === 'CUSTOM' && (
             <input
-              type="text"
-              className="admin-search-input"
-              placeholder="Tìm khách hàng theo tên, số điện thoại, email..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
+              type="date"
+              className="admin-filter-date-input"
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: 8,
+                padding: '0 10px',
+                height: 38,
+                background: '#ffffff',
+              }}
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              title="Chọn ngày đặt bàn"
             />
-            {search && (
-              <button
-                type="button"
-                className="admin-search-clear"
-                onClick={() => setSearch('')}
-                title="Xóa tìm kiếm"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Cụm lọc ngày & xóa lọc bên phải */}
-          <div className="admin-toolbar-right">
-            <div className="admin-segmented-group" style={{ height: 42, borderRadius: 12 }}>
-              <button
-                type="button"
-                className={`admin-segmented-btn${datePreset === 'ALL' ? ' active' : ''}`}
-                onClick={() => { setDatePreset('ALL'); setFilterDate('') }}
-              >
-                Mọi ngày
-              </button>
-              <button
-                type="button"
-                className={`admin-segmented-btn${datePreset === 'TODAY' ? ' active' : ''}`}
-                onClick={() => { setDatePreset('TODAY'); setFilterDate('') }}
-              >
-                Hôm nay
-              </button>
-              <button
-                type="button"
-                className={`admin-segmented-btn${datePreset === 'TOMORROW' ? ' active' : ''}`}
-                onClick={() => { setDatePreset('TOMORROW'); setFilterDate('') }}
-              >
-                Ngày mai
-              </button>
-              <input
-                type="date"
-                className="admin-date-picker"
-                style={{ height: 32, borderRadius: 8 }}
-                value={datePreset === 'CUSTOM' ? filterDate : ''}
-                onChange={e => {
-                  setDatePreset('CUSTOM')
-                  setFilterDate(e.target.value)
-                }}
-                title="Chọn ngày tùy ý"
-              />
-            </div>
-
-            {(search || filterStatus || datePreset !== 'ALL' || filterDate) && (
-              <button
-                type="button"
-                className="admin-btn-reset"
-                style={{ height: 42, borderRadius: 12 }}
-                onClick={handleClearFilters}
-              >
-                ✕ Xóa lọc
-              </button>
-            )}
-          </div>
-        </div>
+          )}
+        </AdminFilterCard>
 
         {/* ── 3. DATA VIEW: TABLE ─────────────────────────────────── */}
         {loading ? (

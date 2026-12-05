@@ -17,3 +17,21 @@ export async function loginUser(credentials) {
 
   return data
 }
+
+export async function registerCustomer(payload) {
+  const response = await fetch(buildApiUrl('/api/auth/register-customer'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Đăng ký tài khoản thất bại')
+  }
+
+  return data
+}

@@ -139,17 +139,13 @@ public class MenuItemService {
         return mapToResponse(updatedItem, categoryName);
     }
 
-    // Xóa món ăn và xóa file ảnh đi kèm
+    // Xóa mềm món ăn -> Chuyển trạng thái sang INACTIVE (Ẩn)
     @Transactional
     public void deleteMenuItem(Long id) {
         MenuItem menuItem = findEntityById(id);
-
-        // Xóa file ảnh lưu trữ nếu có
-        if (menuItem.getImage() != null) {
-            fileStorageService.deleteFile(menuItem.getImage());
-        }
-
-        menuItemRepository.delete(menuItem);
+        menuItem.setStatus("INACTIVE");
+        menuItem.setUpdatedAt(LocalDateTime.now());
+        menuItemRepository.save(menuItem);
     }
 
     private MenuItem findEntityById(Long id) {

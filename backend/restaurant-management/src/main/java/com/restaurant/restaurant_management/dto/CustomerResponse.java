@@ -23,6 +23,13 @@ public class CustomerResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    // Tài khoản đăng nhập liên kết
+    private Long userId;
+    private String username;
+    private String accountStatus;
+    private LocalDateTime lastLogin;
+    private boolean hasAccount;
+
     // Thống kê đơn hàng (populate khi load chi tiết)
     private List<CustomerOrderSummary> recentOrders;
     private Long totalOrders;
@@ -33,6 +40,7 @@ public class CustomerResponse {
         private Long orderId;
         private String tableNumber;
         private BigDecimal finalAmount;
+        private Integer pointsEarned;
         private String status;
         private LocalDateTime createdAt;
 
@@ -44,6 +52,9 @@ public class CustomerResponse {
 
         public BigDecimal getFinalAmount() { return finalAmount; }
         public void setFinalAmount(BigDecimal finalAmount) { this.finalAmount = finalAmount; }
+
+        public Integer getPointsEarned() { return pointsEarned; }
+        public void setPointsEarned(Integer pointsEarned) { this.pointsEarned = pointsEarned; }
 
         public String getStatus() { return status; }
         public void setStatus(String status) { this.status = status; }
@@ -71,6 +82,15 @@ public class CustomerResponse {
         r.status        = c.getStatus();
         r.createdAt     = c.getCreatedAt();
         r.updatedAt     = c.getUpdatedAt();
+        if (c.getUser() != null) {
+            r.userId        = c.getUser().getId();
+            r.username      = c.getUser().getUsername();
+            r.accountStatus = c.getUser().getStatus();
+            r.lastLogin     = c.getUser().getLastLogin();
+            r.hasAccount    = true;
+        } else {
+            r.hasAccount    = false;
+        }
         return r;
     }
 
@@ -126,4 +146,19 @@ public class CustomerResponse {
 
     public Long getTotalOrders() { return totalOrders; }
     public void setTotalOrders(Long totalOrders) { this.totalOrders = totalOrders; }
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public String getAccountStatus() { return accountStatus; }
+    public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
+
+    public LocalDateTime getLastLogin() { return lastLogin; }
+    public void setLastLogin(LocalDateTime lastLogin) { this.lastLogin = lastLogin; }
+
+    public boolean isHasAccount() { return hasAccount; }
+    public void setHasAccount(boolean hasAccount) { this.hasAccount = hasAccount; }
 }

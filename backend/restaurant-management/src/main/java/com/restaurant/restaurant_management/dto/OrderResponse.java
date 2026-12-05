@@ -20,6 +20,12 @@ public class OrderResponse {
     private BigDecimal discountAmount;
     private BigDecimal finalAmount;
     private String note;
+    private Long customerId;
+    private String customerName;
+    private String customerPhone;
+    private String customerTier;
+    private Integer pointsEarned;
+    private Boolean pointsAwarded;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -170,6 +176,24 @@ public class OrderResponse {
         this.totalItemCount = totalItemCount;
     }
 
+    public Long getCustomerId() { return customerId; }
+    public void setCustomerId(Long customerId) { this.customerId = customerId; }
+
+    public String getCustomerName() { return customerName; }
+    public void setCustomerName(String customerName) { this.customerName = customerName; }
+
+    public String getCustomerPhone() { return customerPhone; }
+    public void setCustomerPhone(String customerPhone) { this.customerPhone = customerPhone; }
+
+    public String getCustomerTier() { return customerTier; }
+    public void setCustomerTier(String customerTier) { this.customerTier = customerTier; }
+
+    public Integer getPointsEarned() { return pointsEarned; }
+    public void setPointsEarned(Integer pointsEarned) { this.pointsEarned = pointsEarned; }
+
+    public Boolean getPointsAwarded() { return pointsAwarded; }
+    public void setPointsAwarded(Boolean pointsAwarded) { this.pointsAwarded = pointsAwarded; }
+
     public static class OrderResponseBuilder {
         private Long id;
         private Long tableId;
@@ -182,6 +206,12 @@ public class OrderResponse {
         private BigDecimal discountAmount;
         private BigDecimal finalAmount;
         private String note;
+        private Long customerId;
+        private String customerName;
+        private String customerPhone;
+        private String customerTier;
+        private Integer pointsEarned;
+        private Boolean pointsAwarded;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
         private List<OrderItemResponse> items;
@@ -262,12 +292,48 @@ public class OrderResponse {
             return this;
         }
 
+        public OrderResponseBuilder customerId(Long customerId) {
+            this.customerId = customerId;
+            return this;
+        }
+
+        public OrderResponseBuilder customerName(String customerName) {
+            this.customerName = customerName;
+            return this;
+        }
+
+        public OrderResponseBuilder customerPhone(String customerPhone) {
+            this.customerPhone = customerPhone;
+            return this;
+        }
+
+        public OrderResponseBuilder customerTier(String customerTier) {
+            this.customerTier = customerTier;
+            return this;
+        }
+
+        public OrderResponseBuilder pointsEarned(Integer pointsEarned) {
+            this.pointsEarned = pointsEarned;
+            return this;
+        }
+
+        public OrderResponseBuilder pointsAwarded(Boolean pointsAwarded) {
+            this.pointsAwarded = pointsAwarded;
+            return this;
+        }
+
         public OrderResponse build() {
             OrderResponse resp = new OrderResponse(id, tableId, tableNumber, tableCapacity, status, totalAmount, note, createdAt, updatedAt, items, totalItemCount);
             resp.setPromotionId(promotionId);
             resp.setPromotionCode(promotionCode);
             resp.setDiscountAmount(discountAmount != null ? discountAmount : BigDecimal.ZERO);
             resp.setFinalAmount(finalAmount != null ? finalAmount : totalAmount);
+            resp.setCustomerId(customerId);
+            resp.setCustomerName(customerName);
+            resp.setCustomerPhone(customerPhone);
+            resp.setCustomerTier(customerTier);
+            resp.setPointsEarned(pointsEarned != null ? pointsEarned : 0);
+            resp.setPointsAwarded(Boolean.TRUE.equals(pointsAwarded));
             return resp;
         }
     }

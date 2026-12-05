@@ -2,8 +2,10 @@ package com.restaurant.restaurant_management.service;
 
 import com.restaurant.restaurant_management.config.VNPayConfig;
 import com.restaurant.restaurant_management.dto.*;
+import com.restaurant.restaurant_management.entity.Customer;
 import com.restaurant.restaurant_management.entity.Order;
 import com.restaurant.restaurant_management.entity.Payment;
+import com.restaurant.restaurant_management.repository.CustomerRepository;
 import com.restaurant.restaurant_management.repository.OrderRepository;
 import com.restaurant.restaurant_management.repository.PaymentRepository;
 import com.restaurant.restaurant_management.util.VNPayUtil;
@@ -30,6 +32,7 @@ public class PaymentService {
     private final VNPayConfig vnPayConfig;
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final CustomerRepository customerRepository;
     private final OrderService orderService;
     private final PromotionService promotionService;
     private final WebSocketEventService wsEventService;
@@ -40,6 +43,9 @@ public class PaymentService {
     public VNPayPaymentResponse createPaymentUrl(VNPayPaymentRequest request, HttpServletRequest httpRequest) {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + request.getOrderId()));
+
+        // Nếu thu ngân gắn khách hàng trước khi tạo QR VNPay -> lưu customerId vào Order
+        attachCustomerIfProvided(order, request.getCustomerId(), request.getCustomerPhone());
 
         BigDecimal amount = request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0
                 ? request.getAmount()
@@ -201,16 +207,19 @@ public class PaymentService {
                         log.info("Saved VNPay Payment record for Order #{}", orderId);
                     }
 
-                    // 2. Ghi chú và cập nhật trạng thái đơn hàng
+                    // 2. Ghi chú, số tiền thực tế và cập nhật trạng thái đơn hàng (tự động tích điểm nếu có customerId)
                     String paymentNote = "[VNPay #" + vnpTransactionNo + " | " + vnpBankCode + "]";
                     if (order.getNote() == null || order.getNote().isBlank()) {
                         order.setNote("Đã thanh toán qua " + paymentNote);
                     } else if (!order.getNote().contains("VNPay")) {
                         order.setNote(order.getNote() + " - " + paymentNote);
                     }
+                    if (amount > 0) {
+                        order.setFinalAmount(BigDecimal.valueOf(amount));
+                    }
                     orderRepository.save(order);
 
-                    // Chuyển đơn sang COMPLETED và giải phóng bàn nếu cần
+                    // Chuyển đơn sang COMPLETED, giải phóng bàn và tích điểm khách hàng
                     updatedOrder = orderService.updateOrderStatus(orderId, new OrderStatusRequest("COMPLETED"));
 
                     // Gửi thông báo WebSocket
@@ -261,6 +270,9 @@ public class PaymentService {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + request.getOrderId()));
 
+        // Nếu thu ngân gắn khách hàng trước khi tạo QR VNPay -> lưu customerId vào Order
+        attachCustomerIfProvided(order, request.getCustomerId(), request.getCustomerPhone());
+
         BigDecimal amount = request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0
                 ? request.getAmount()
                 : order.getTotalAmount();
@@ -293,7 +305,9 @@ public class PaymentService {
         Payment savedPayment = paymentRepository.save(payment);
         log.info("Processed checkout for Order #{}, amount: {}, method: {}", order.getId(), amount, method);
 
-        // Cập nhật thông tin khuyến mãi vào Order
+        // Cập nhật thông tin khuyến mãi & khách hàng vào Order trước khi hoàn tất đơn
+        attachCustomerIfProvided(order, request.getCustomerId(), request.getCustomerPhone());
+
         if (request.getPromotionCode() != null && !request.getPromotionCode().isBlank()) {
             order.setPromotionCode(request.getPromotionCode().trim().toUpperCase());
             promotionService.incrementUsedCount(request.getPromotionCode());
@@ -304,7 +318,7 @@ public class PaymentService {
         order.setFinalAmount(amount);
         orderRepository.save(order);
 
-        // 2. Chuyển đơn sang COMPLETED
+        // 2. Chuyển đơn sang COMPLETED (OrderService tự động tích điểm cho customerId)
         OrderResponse updatedOrder = orderService.updateOrderStatus(order.getId(), new OrderStatusRequest("COMPLETED"));
 
         // 3. Gửi thông báo WebSocket
@@ -315,7 +329,27 @@ public class PaymentService {
                 updatedOrder
         );
 
-        return toPaymentResponse(savedPayment);
+        PaymentResponse resp = toPaymentResponse(savedPayment);
+        if (updatedOrder != null) {
+            resp.setCustomerId(updatedOrder.getCustomerId());
+            resp.setCustomerName(updatedOrder.getCustomerName());
+            resp.setCustomerPhone(updatedOrder.getCustomerPhone());
+            resp.setPointsEarned(updatedOrder.getPointsEarned());
+        }
+        return resp;
+    }
+
+    private void attachCustomerIfProvided(Order order, Long customerId, String customerPhone) {
+        Long resolvedId = null;
+        if (customerId != null) {
+            resolvedId = customerRepository.findById(customerId).map(Customer::getId).orElse(null);
+        } else if (customerPhone != null && !customerPhone.isBlank()) {
+            resolvedId = customerRepository.findByPhone(customerPhone.trim()).map(Customer::getId).orElse(null);
+        }
+        if (resolvedId != null) {
+            order.setCustomerId(resolvedId);
+            orderRepository.save(order);
+        }
     }
 
     /**

@@ -58,7 +58,7 @@ public class CategoryService {
 
         // Kiểm tra nếu đổi tên và tên mới đã tồn tại
         if (!category.getName().equalsIgnoreCase(trimmedName)
-                && categoryRepository.existsByName(trimmedName)) {
+                && categoryRepository.existsByNameAndIdNot(trimmedName, id)) {
 
             throw new RuntimeException("Tên danh mục đã tồn tại");
         }
@@ -75,11 +75,11 @@ public class CategoryService {
         return categoryRepository.save(category);
     }
 
-    // Xóa danh mục
+    // Xóa mềm danh mục -> Chuyển trạng thái sang INACTIVE (Ẩn)
     public void deleteCategory(Long id) {
-
         Category category = getCategoryById(id);
-
-        categoryRepository.delete(category);
+        category.setStatus("INACTIVE");
+        category.setUpdatedAt(LocalDateTime.now());
+        categoryRepository.save(category);
     }
 }

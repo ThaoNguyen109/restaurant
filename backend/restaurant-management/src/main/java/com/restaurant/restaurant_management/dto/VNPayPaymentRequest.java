@@ -21,6 +21,10 @@ public class VNPayPaymentRequest {
     // Tuỳ chọn: URL chuyển hướng sau khi thanh toán xong (đặc biệt khi gọi từ điện thoại qua mạng LAN)
     private String returnUrl;
 
+    // Tuỳ chọn: Khách hàng tích điểm
+    private Long customerId;
+    private String customerPhone;
+
     public VNPayPaymentRequest() {
     }
 
@@ -82,6 +86,12 @@ public class VNPayPaymentRequest {
     public void setReturnUrl(String returnUrl) {
         this.returnUrl = returnUrl;
     }
+
+    public Long getCustomerId() { return customerId; }
+    public void setCustomerId(Long customerId) { this.customerId = customerId; }
+
+    public String getCustomerPhone() { return customerPhone; }
+    public void setCustomerPhone(String customerPhone) { this.customerPhone = customerPhone; }
 
     public static class VNPayPaymentRequestBuilder {
         private Long orderId;

@@ -18,6 +18,10 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     Optional<Customer> findByEmail(String email);
 
+    Optional<Customer> findByUserId(Long userId);
+
+    Optional<Customer> findByUserUsername(String username);
+
     List<Customer> findByTier(String tier);
 
     List<Customer> findByStatus(String status);

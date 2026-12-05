@@ -47,6 +47,12 @@ public class Order {
     @Column(name = "customer_id")
     private Long customerId;
 
+    @Column(name = "points_earned", nullable = false)
+    private Integer pointsEarned = 0;
+
+    @Column(name = "points_awarded", nullable = false)
+    private Boolean pointsAwarded = false;
+
     @Column(length = 255)
     private String note;
 
@@ -94,6 +100,12 @@ public class Order {
 
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
+
+    public Integer getPointsEarned() { return pointsEarned != null ? pointsEarned : 0; }
+    public void setPointsEarned(Integer pointsEarned) { this.pointsEarned = pointsEarned != null ? pointsEarned : 0; }
+
+    public Boolean getPointsAwarded() { return Boolean.TRUE.equals(pointsAwarded); }
+    public void setPointsAwarded(Boolean pointsAwarded) { this.pointsAwarded = Boolean.TRUE.equals(pointsAwarded); }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }

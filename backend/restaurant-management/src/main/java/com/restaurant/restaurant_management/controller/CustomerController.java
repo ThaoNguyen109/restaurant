@@ -1,8 +1,10 @@
 package com.restaurant.restaurant_management.controller;
 
+import com.restaurant.restaurant_management.dto.CustomerAccountRequest;
 import com.restaurant.restaurant_management.dto.CustomerRequest;
 import com.restaurant.restaurant_management.dto.CustomerResponse;
 import com.restaurant.restaurant_management.dto.CustomerStatsResponse;
+import com.restaurant.restaurant_management.dto.ResetPasswordRequest;
 import com.restaurant.restaurant_management.service.CustomerService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -117,10 +119,46 @@ public class CustomerController {
     ) {
         Object amountObj = body.get("amount");
         BigDecimal amount = amountObj != null ? new BigDecimal(amountObj.toString()) : BigDecimal.ZERO;
-        customerService.addLoyaltyPoints(id, amount);
+        int pointsEarned = customerService.addLoyaltyPoints(id, amount);
         return ResponseEntity.ok(Map.of(
                 "message", "Đã cộng điểm tích lũy thành công",
-                "customerId", id
+                "customerId", id,
+                "pointsEarned", pointsEarned
         ));
+    }
+
+    /**
+     * Tạo tài khoản đăng nhập cho khách hàng hiện có
+     */
+    @PostMapping("/{id}/account")
+    public ResponseEntity<CustomerResponse> createAccountForCustomer(
+            @PathVariable Long id,
+            @RequestBody CustomerAccountRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(customerService.createAccountForCustomer(id, request));
+    }
+
+    /**
+     * Khóa / mở khóa tài khoản đăng nhập của khách hàng
+     */
+    @PatchMapping("/{id}/account/status")
+    public ResponseEntity<CustomerResponse> updateCustomerAccountStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body
+    ) {
+        return ResponseEntity.ok(customerService.updateCustomerAccountStatus(id, body.get("status")));
+    }
+
+    /**
+     * Đặt lại mật khẩu tài khoản đăng nhập của khách hàng
+     */
+    @PatchMapping("/{id}/account/password")
+    public ResponseEntity<Map<String, String>> resetCustomerAccountPassword(
+            @PathVariable Long id,
+            @RequestBody ResetPasswordRequest request
+    ) {
+        customerService.resetCustomerAccountPassword(id, request.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", "Đã đặt lại mật khẩu cho tài khoản khách hàng"));
     }
 }

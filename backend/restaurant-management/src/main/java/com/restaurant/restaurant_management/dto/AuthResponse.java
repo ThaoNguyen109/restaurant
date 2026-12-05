@@ -4,6 +4,8 @@ public class AuthResponse {
     private String token;
     private String username;
     private String role;
+    private String fullName;
+    private Long customerId;
 
     public AuthResponse() {
     }
@@ -12,6 +14,14 @@ public class AuthResponse {
         this.token = token;
         this.username = username;
         this.role = role;
+    }
+
+    public AuthResponse(String token, String username, String role, String fullName, Long customerId) {
+        this.token = token;
+        this.username = username;
+        this.role = role;
+        this.fullName = fullName;
+        this.customerId = customerId;
     }
 
     public String getToken() {
@@ -36,5 +46,21 @@ public class AuthResponse {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 }

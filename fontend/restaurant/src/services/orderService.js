@@ -1,4 +1,5 @@
 import { getAuthHeaders, apiFetch } from './apiClient'
+import { isAuthenticated } from '../utils/auth'
 
 /**
  * Lấy danh sách đơn hàng với bộ lọc (status, date, search, tableId)
@@ -88,6 +89,21 @@ export async function updateOrderStatus(id, status) {
 
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.message || 'Cập nhật trạng thái đơn thất bại')
+  return data
+}
+
+/**
+ * Gắn hoặc thay đổi khách hàng thành viên cho đơn hàng (tích điểm)
+ */
+export async function assignOrderCustomer(orderId, payload) {
+  const response = await apiFetch(`/api/orders/${orderId}/customer`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })
+
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.message || 'Không thể gắn khách hàng vào đơn')
   return data
 }
 
@@ -213,11 +229,12 @@ export async function deleteOrderItem(orderId, itemId) {
  * @param {{ tableId: number, note?: string, items: Array<{ menuItemId?: number, comboId?: number, quantity: number, note?: string }> }} payload
  */
 export async function createCustomerOrder(payload) {
+  const headers = isAuthenticated()
+    ? getAuthHeaders()
+    : { 'Content-Type': 'application/json' }
   const response = await apiFetch('/api/orders/customer', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(payload),
   })
 

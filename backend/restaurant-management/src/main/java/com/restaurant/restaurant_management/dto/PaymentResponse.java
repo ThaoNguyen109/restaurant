@@ -25,6 +25,10 @@ public class PaymentResponse {
     private BigDecimal discountAmount;
     private Integer discountPercent;
     private String note;
+    private Long customerId;
+    private String customerName;
+    private String customerPhone;
+    private Integer pointsEarned;
     private LocalDateTime createdAt;
 }
 

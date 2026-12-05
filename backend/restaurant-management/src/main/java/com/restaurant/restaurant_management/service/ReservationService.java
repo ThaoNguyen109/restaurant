@@ -3,8 +3,10 @@ package com.restaurant.restaurant_management.service;
 import com.restaurant.restaurant_management.dto.ReservationRequest;
 import com.restaurant.restaurant_management.dto.ReservationResponse;
 import com.restaurant.restaurant_management.dto.ReservationStatusRequest;
+import com.restaurant.restaurant_management.entity.Customer;
 import com.restaurant.restaurant_management.entity.Reservation;
 import com.restaurant.restaurant_management.entity.RestaurantTable;
+import com.restaurant.restaurant_management.repository.CustomerRepository;
 import com.restaurant.restaurant_management.repository.ReservationRepository;
 import com.restaurant.restaurant_management.repository.RestaurantTableRepository;
 import org.springframework.stereotype.Service;
@@ -23,15 +25,18 @@ public class ReservationService {
 
     private final ReservationRepository reservationRepository;
     private final RestaurantTableRepository restaurantTableRepository;
+    private final CustomerRepository customerRepository;
     private final EmailService emailService;
     private final WebSocketEventService wsEventService;
 
     public ReservationService(ReservationRepository reservationRepository,
                               RestaurantTableRepository restaurantTableRepository,
+                              CustomerRepository customerRepository,
                               EmailService emailService,
                               WebSocketEventService wsEventService) {
         this.reservationRepository = reservationRepository;
         this.restaurantTableRepository = restaurantTableRepository;
+        this.customerRepository = customerRepository;
         this.emailService = emailService;
         this.wsEventService = wsEventService;
     }
@@ -315,6 +320,24 @@ public class ReservationService {
             r.setTable(table);
         } else {
             r.setTable(null);
+        }
+
+        // Tự động gắn customerId nếu SĐT trùng khách hàng thành viên hoặc đang đăng nhập tài khoản CUSTOMER
+        if (r.getCustomerPhone() != null && !r.getCustomerPhone().isBlank()) {
+            customerRepository.findByPhone(r.getCustomerPhone().trim())
+                    .map(Customer::getId)
+                    .ifPresent(r::setCustomerId);
+        }
+        if (r.getCustomerId() == null) {
+            try {
+                var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()))) {
+                    customerRepository.findByUserUsername(auth.getName())
+                            .map(Customer::getId)
+                            .ifPresent(r::setCustomerId);
+                }
+            } catch (Exception ignored) {}
         }
 
         return r;

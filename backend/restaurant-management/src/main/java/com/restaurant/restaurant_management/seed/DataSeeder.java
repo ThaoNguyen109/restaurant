@@ -25,6 +25,7 @@ public class DataSeeder implements CommandLineRunner {
     private final MenuItemRepository menuItemRepository;
     private final ComboRepository comboRepository;
     private final ComboItemRepository comboItemRepository;
+    private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -448,6 +449,27 @@ public class DataSeeder implements CommandLineRunner {
             cashier.setCreatedAt(LocalDateTime.now());
             cashier.setUpdatedAt(LocalDateTime.now());
             userRepository.save(cashier);
+        }
+
+        // Seed tài khoản khách hàng mẫu liên kết với Nguyễn Văn An (0901234561)
+        if (userRepository.findByUsername("khachhang01").isEmpty()) {
+            customerRepository.findByPhone("0901234561").ifPresent(customer -> {
+                if (customer.getUser() == null) {
+                    User custUser = new User();
+                    custUser.setUsername("khachhang01");
+                    custUser.setPassword(passwordEncoder.encode("123456"));
+                    custUser.setFullName(customer.getName());
+                    custUser.setEmail(customer.getEmail());
+                    custUser.setPhone(customer.getPhone());
+                    custUser.setRole("CUSTOMER");
+                    custUser.setStatus("ACTIVE");
+                    custUser.setCreatedAt(LocalDateTime.now());
+                    custUser.setUpdatedAt(LocalDateTime.now());
+                    User savedCustUser = userRepository.save(custUser);
+                    customer.setUser(savedCustUser);
+                    customerRepository.save(customer);
+                }
+            });
         }
     }
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
+import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/TablesPage.css'
 import {
   getAllTables,
@@ -34,7 +35,6 @@ const EMPTY_FORM = { tableNumber: '', capacity: '', status: 'AVAILABLE' }
 export default function TablesPage() {
   const [tables, setTables]             = useState([])
   const [loading, setLoading]           = useState(true)
-  const [viewMode, setViewMode]         = useState('grid') // 'grid' | 'table'
   const [filterStatus, setFilterStatus] = useState('ALL')
   const [search, setSearch]             = useState('')
   const [toast, setToast]               = useState(null)
@@ -206,7 +206,7 @@ export default function TablesPage() {
             Làm mới
           </button>
           <button className="tbl-btn-primary" onClick={openAddForm}>
-            + Thêm bàn mới
+            Thêm bàn mới
           </button>
         </div>
       }
@@ -275,99 +275,17 @@ export default function TablesPage() {
           </div>
         </div>
 
-        {/* ── 2. STATUS TABS (Hàng trạng thái bàn) ──────────────── */}
-        <div style={{ marginBottom: 12 }}>
-          <div className="admin-tabs">
-            {STATUS_OPTIONS.map(opt => {
-              const count = opt.value === 'ALL'
-                ? stats.all
-                : tables.filter(t => t.status === opt.value).length
-              const isActive = filterStatus === opt.value
-              let countCls = ''
-              if (opt.value === 'AVAILABLE') countCls = ' success'
-              else if (opt.value === 'OCCUPIED') countCls = ' info'
-              else if (opt.value === 'RESERVED') countCls = ' warning'
-              else if (opt.value === 'MAINTENANCE') countCls = ' danger'
+        {/* ── UNIFIED FILTER CARD ── */}
+        <AdminFilterCard
+          searchPlaceholder="Tìm kiếm số bàn (vd: Bàn 1, Bàn 10)..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          onReset={search ? () => setSearch('') : undefined}
+          hasActiveFilters={Boolean(search)}
+          totalResults={filteredTables.length}
+        />
 
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`admin-tab-item${isActive ? ' active' : ''}`}
-                  onClick={() => setFilterStatus(opt.value)}
-                >
-                  <span>{opt.label}</span>
-                  <span className={`admin-tab-count${countCls}`}>{count}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* ── 2. SEARCH & CONTROLS TOOLBAR (Thanh tìm kiếm bên trái dài & đẹp) ── */}
-        <div className="admin-toolbar" style={{ alignItems: 'center', marginBottom: 16 }}>
-          {/* Thanh tìm kiếm bên trái dài và đẹp */}
-          <div className="admin-search-bar" style={{ minWidth: 320, flex: 1 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="admin-search-icon">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              className="admin-search-input"
-              placeholder="Tìm kiếm số bàn (vd: 1, 10)..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                type="button"
-                className="admin-search-clear"
-                onClick={() => setSearch('')}
-                title="Xóa tìm kiếm"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Right Controls: View Toggle & Reset */}
-          <div className="admin-toolbar-right">
-            {/* View Mode Toggle */}
-            <div className="admin-segmented-group" style={{ height: 42, borderRadius: 12 }}>
-              <button
-                type="button"
-                className={`admin-segmented-btn${viewMode === 'grid' ? ' active' : ''}`}
-                onClick={() => setViewMode('grid')}
-                title="Xem dạng thẻ sơ đồ"
-              >
-                Sơ đồ thẻ
-              </button>
-              <button
-                type="button"
-                className={`admin-segmented-btn${viewMode === 'table' ? ' active' : ''}`}
-                onClick={() => setViewMode('table')}
-                title="Xem dạng danh sách bảng"
-              >
-                Bảng
-              </button>
-            </div>
-
-            {/* Clear Filters Button */}
-            {(search || filterStatus !== 'ALL') && (
-              <button
-                type="button"
-                className="admin-btn-reset"
-                style={{ height: 42, borderRadius: 12 }}
-                onClick={() => { setSearch(''); setFilterStatus('ALL') }}
-              >
-                ✕ Xóa lọc
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ── 3. DATA VIEW: GRID OR TABLE ────────────────────────── */}
+        {/* ── 3. DATA VIEW: TABLE ────────────────────────────────── */}
         {loading ? (
           <div className="tbl-state-box">
             <div className="tbl-spinner" />
@@ -382,76 +300,10 @@ export default function TablesPage() {
                 : 'Chưa có bàn nào được cấu hình trong hệ thống.'}
             </div>
             <button type="button" className="tbl-btn-primary" onClick={openAddForm}>
-              + Tạo bàn mới ngay
+              Tạo bàn mới ngay
             </button>
           </div>
-        ) : viewMode === 'grid' ? (
-
-          /* ── GRID VIEW (Sơ đồ thẻ bàn ăn) ─────────────────────── */
-          <div className="tbl-cards-grid">
-            {filteredTables.map(table => {
-              const st = STATUS_MAP[table.status] || STATUS_MAP.AVAILABLE
-              return (
-                <div key={table.id} className={`tbl-table-card ${st.cls}`}>
-                  <div className="tbl-card-head">
-                    <div className="tbl-card-number">Bàn {table.tableNumber}</div>
-                    <span className={`tbl-status-badge ${st.cls}`}>
-                      {st.label}
-                    </span>
-                  </div>
-
-                  <div className="tbl-card-body">
-                    <div className="tbl-card-capacity">
-                      <span className="tbl-cap-val">{table.capacity}</span>
-                      <span className="tbl-cap-lbl">chỗ ngồi</span>
-                    </div>
-                    <div className="tbl-quick-change">
-                      <select
-                        value={table.status}
-                        onChange={e => handleQuickStatus(table.id, e.target.value, table.tableNumber)}
-                        title="Đổi nhanh trạng thái"
-                      >
-                        <option value="AVAILABLE">Trống</option>
-                        <option value="OCCUPIED">Đang dùng</option>
-                        <option value="RESERVED">Đặt trước</option>
-                        <option value="MAINTENANCE">Bảo trì</option>
-                        <option value="INACTIVE">Ngừng dùng</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="tbl-card-foot">
-                    <button
-                      type="button"
-                      className="tbl-act-btn qr"
-                      onClick={() => setQrTable(table)}
-                      title="Xem mã QR gọi món"
-                      style={{ background: '#fdf2f8', color: '#be185d', borderColor: '#fbcfe8' }}
-                    >
-                      📱 QR
-                    </button>
-                    <button
-                      type="button"
-                      className="tbl-act-btn edit"
-                      onClick={() => openEditForm(table)}
-                    >
-                      Chỉnh sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="tbl-act-btn delete"
-                      onClick={() => openDeleteConfirm(table)}
-                    >
-                      Xóa
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
         ) : (
-
           /* ── TABLE VIEW (Danh sách dạng bảng) ─────────────────── */
           <div className="tbl-table-wrap">
             <table className="tbl-data-table">
@@ -461,7 +313,7 @@ export default function TablesPage() {
                   <th style={{ width: '140px' }}>Sức chứa</th>
                   <th>Trạng thái</th>
                   <th style={{ width: '180px' }}>Chuyển trạng thái nhanh</th>
-                  <th style={{ width: '140px', textAlign: 'right' }}>Thao tác</th>
+                  <th style={{ width: '180px', textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -479,7 +331,7 @@ export default function TablesPage() {
                         <span className="tbl-num-tag">Bàn {table.tableNumber}</span>
                       </td>
                       <td>
-                        <span className="tbl-cap-text">{table.capacity} khách</span>
+                        <span className="tbl-cap-text">{table.capacity} chỗ</span>
                       </td>
                       <td>
                         <span className={`tbl-status-badge ${st.cls}`}>
@@ -512,7 +364,7 @@ export default function TablesPage() {
                             title="Xem mã QR gọi món"
                             style={{ background: '#fdf2f8', color: '#be185d', borderColor: '#fbcfe8' }}
                           >
-                            QR
+                            Mã QR
                           </button>
                           <button
                             type="button"
@@ -522,7 +374,7 @@ export default function TablesPage() {
                               openEditForm(table)
                             }}
                           >
-                            Sửa
+                            Chỉnh sửa
                           </button>
                           <button
                             type="button"
@@ -626,7 +478,6 @@ export default function TablesPage() {
         {deleteTarget && (
           <div className="tbl-modal-overlay" onClick={closeDeleteConfirm}>
             <div className="tbl-dialog-confirm" onClick={e => e.stopPropagation()}>
-              <div className="tbl-dialog-warning-icon">!</div>
               <h3>Xác nhận xóa Bàn {deleteTarget.tableNumber}?</h3>
               <p>
                 Bàn này cùng lịch sử liên quan sẽ bị xóa khỏi hệ thống.
@@ -707,7 +558,7 @@ export default function TablesPage() {
                   <div style={{ textAlign: 'left', marginBottom: '12px', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                       <label style={{ fontSize: '12px', fontWeight: '600', color: '#334155' }}>
-                        🌐 Host / IP cho điện thoại quét:
+                        Host / IP cho điện thoại quét:
                       </label>
                       <button
                         type="button"
@@ -775,7 +626,7 @@ export default function TablesPage() {
                     className="tbl-btn-secondary"
                     onClick={() => window.open(qrUrl, '_blank')}
                   >
-                    ↗ Mở thử nghiệm
+                    Mở thử nghiệm
                   </button>
                   <button
                     type="button"
@@ -809,7 +660,7 @@ export default function TablesPage() {
                       printWin.document.close()
                     }}
                   >
-                    🖨️ In mã dán bàn
+                    In mã dán bàn
                   </button>
                 </div>
               </div>

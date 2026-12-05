@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface MenuItemRepository extends JpaRepository<MenuItem, Long> {
 
@@ -17,7 +18,7 @@ public interface MenuItemRepository extends JpaRepository<MenuItem, Long> {
 
     boolean existsByName(String name);
 
-    java.util.Optional<MenuItem> findByName(String name);
+    Optional<MenuItem> findByName(String name);
 
     boolean existsByNameAndIdNot(String name, Long id);
 
