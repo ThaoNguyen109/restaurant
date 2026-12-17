@@ -8,6 +8,7 @@
   background: #f9fbf9;
   color: #1e2923;
   min-height: 100vh;
+  padding-top: 76px;
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
   flex-direction: column;
@@ -159,7 +160,7 @@
 ══════════════════════════════════════ */
 .crp-main {
   flex: 1;
-  padding: 48px 24px 80px;
+  padding: 32px 24px 80px;
 }
 
 .crp-layout {

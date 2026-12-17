@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LotusLogo } from './CustomerPage'
 import {
   getMyCustomerProfile,
@@ -59,9 +59,12 @@ const fmtDateTime = (dt) => {
 
 export default function CustomerProfilePage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('orders') // 'orders' | 'reservations' | 'profile' | 'security'
+  const validTabs = ['orders', 'reservations', 'profile', 'security']
+  const tabParam = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState(validTabs.includes(tabParam) ? tabParam : 'orders') // 'orders' | 'reservations' | 'profile' | 'security'
   const [toast, setToast] = useState(null)
 
   const [editForm, setEditForm] = useState({

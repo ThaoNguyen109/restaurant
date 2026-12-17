@@ -4,8 +4,12 @@ import com.restaurant.restaurant_management.dto.ReservationRequest;
 import com.restaurant.restaurant_management.dto.ReservationResponse;
 import com.restaurant.restaurant_management.dto.ReservationStatusRequest;
 import com.restaurant.restaurant_management.entity.Customer;
+import com.restaurant.restaurant_management.entity.NotificationPriority;
+import com.restaurant.restaurant_management.entity.NotificationType;
 import com.restaurant.restaurant_management.entity.Reservation;
 import com.restaurant.restaurant_management.entity.RestaurantTable;
+import com.restaurant.restaurant_management.notification.NotificationEvent;
+import com.restaurant.restaurant_management.notification.NotificationEventPublisher;
 import com.restaurant.restaurant_management.repository.CustomerRepository;
 import com.restaurant.restaurant_management.repository.ReservationRepository;
 import com.restaurant.restaurant_management.repository.RestaurantTableRepository;
@@ -28,17 +32,20 @@ public class ReservationService {
     private final CustomerRepository customerRepository;
     private final EmailService emailService;
     private final WebSocketEventService wsEventService;
+    private final NotificationEventPublisher notificationPublisher;
 
     public ReservationService(ReservationRepository reservationRepository,
                               RestaurantTableRepository restaurantTableRepository,
                               CustomerRepository customerRepository,
                               EmailService emailService,
-                              WebSocketEventService wsEventService) {
+                              WebSocketEventService wsEventService,
+                              NotificationEventPublisher notificationPublisher) {
         this.reservationRepository = reservationRepository;
         this.restaurantTableRepository = restaurantTableRepository;
         this.customerRepository = customerRepository;
         this.emailService = emailService;
         this.wsEventService = wsEventService;
+        this.notificationPublisher = notificationPublisher;
     }
 
     // ── Mapper ─────────────────────────────────────────────────────
@@ -111,11 +118,13 @@ public class ReservationService {
         log.info("[RESERVATION] Đã lưu đặt bàn #{} cho {} ({} khách)",
                 saved.getId(), saved.getCustomerName(), saved.getNumberOfGuests());
 
-        // Nếu tạo đơn với trạng thái CONFIRMED và có bàn -> cập nhật bàn sang RESERVED
-        if ("CONFIRMED".equals(initialStatus) && saved.getTable() != null) {
+        // Nếu tạo đơn với trạng thái CONFIRMED và có bàn -> chỉ đánh dấu bàn RESERVED nếu lịch đặt là hôm nay và chưa quá giờ
+        if ("CONFIRMED".equals(initialStatus) && saved.getTable() != null && isReservationForTodayActive(saved)) {
             RestaurantTable table = saved.getTable();
-            table.setStatus("RESERVED");
-            restaurantTableRepository.save(table);
+            if ("AVAILABLE".equalsIgnoreCase(table.getStatus())) {
+                table.setStatus("RESERVED");
+                restaurantTableRepository.save(table);
+            }
         }
 
         // ★ GỬI WEBSOCKET EVENT NGAY (TRƯỚC email) để frontend nhận realtime ★
@@ -128,6 +137,20 @@ public class ReservationService {
         } catch (Exception wsEx) {
             log.error("[RESERVATION] ✗ Lỗi gửi WebSocket event: {}", wsEx.getMessage(), wsEx);
         }
+
+        notificationPublisher.publish(
+                NotificationEvent.builder()
+                        .type(NotificationType.RESERVATION_CREATED)
+                        .priority(NotificationPriority.HIGH)
+                        .title("Đặt bàn mới #" + saved.getId() + " - " + saved.getCustomerName())
+                        .message("Khách " + saved.getCustomerName() + " đặt " + saved.getNumberOfGuests()
+                                + " khách vào " + saved.getReservationDate() + " lúc " + saved.getReservationTime() + ".")
+                        .targetRoles(List.of("RECEPTIONIST"))
+                        .referenceType("RESERVATION")
+                        .referenceId(saved.getId())
+                        .actionUrl("/staff/reservations")
+                        .build()
+        );
 
         // Gửi email (sau WS event, bọc try-catch để không ảnh hưởng response)
         try {
@@ -217,12 +240,14 @@ public class ReservationService {
         String time     = r.getReservationTime() != null ? r.getReservationTime().toString() : "";
         int    guests   = r.getNumberOfGuests()  != null ? r.getNumberOfGuests()             : 1;
 
-        // Nếu CONFIRMED → cập nhật bàn sang RESERVED + gửi mail xác nhận
+        // Nếu CONFIRMED → cập nhật bàn sang RESERVED (nếu là lịch hôm nay chưa quá giờ) + gửi mail xác nhận
         if ("CONFIRMED".equals(newStatus)) {
-            if (r.getTable() != null) {
+            if (r.getTable() != null && isReservationForTodayActive(r)) {
                 RestaurantTable table = r.getTable();
-                table.setStatus("RESERVED");
-                restaurantTableRepository.save(table);
+                if ("AVAILABLE".equalsIgnoreCase(table.getStatus())) {
+                    table.setStatus("RESERVED");
+                    restaurantTableRepository.save(table);
+                }
             }
             if (email != null && !email.isBlank()) {
                 emailService.sendReservationConfirmed(email, name, tableStr, date, time, guests);
@@ -341,5 +366,20 @@ public class ReservationService {
         }
 
         return r;
+    }
+
+    private boolean isReservationForTodayActive(Reservation r) {
+        if (r == null || r.getReservationDate() == null) {
+            return false;
+        }
+        LocalDate today = LocalDate.now();
+        if (!r.getReservationDate().equals(today)) {
+            return false;
+        }
+        if (r.getReservationTime() == null) {
+            return true;
+        }
+        // Giữ trạng thái đặt trước cho đến sau giờ hẹn tối đa 60 phút
+        return r.getReservationTime().plusMinutes(60).isAfter(LocalTime.now());
     }
 }

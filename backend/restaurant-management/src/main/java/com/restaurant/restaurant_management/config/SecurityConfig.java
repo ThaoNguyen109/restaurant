@@ -196,6 +196,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/orders/**")
                         .hasAnyRole("ADMIN", "MANAGER")
 
+                // ── Notifications ─────────────────────────────────────
+                .requestMatchers(HttpMethod.POST, "/api/notifications/broadcast", "/api/notifications/send")
+                        .hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
+                .requestMatchers("/api/notifications/manage", "/api/notifications/manage/**")
+                        .hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
+                .requestMatchers("/api/notifications/**")
+                        .authenticated()
+
                 // ── Mọi request còn lại phải xác thực ────────────────
                 .anyRequest().authenticated()
             )

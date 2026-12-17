@@ -58,6 +58,7 @@
   background: var(--bg-page);
   color: var(--text-body);
   min-height: 100vh;
+  padding-top: 76px;
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
   flex-direction: column;
@@ -272,7 +273,7 @@
    MAIN SECTION & CONTAINER
 ══════════════════════════════════════ */
 .cmp-main-section {
-  padding: 40px 48px 80px;
+  padding: 28px 48px 80px;
   flex: 1;
 }
 
@@ -575,6 +576,12 @@
   z-index: 1;
 }
 
+.cmp-card-cat-tag.combo {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #ffffff;
+}
+
 /* Card Body */
 .cmp-card-body {
   padding: 18px 20px;
@@ -871,6 +878,34 @@
   font-size: 0.88rem;
   color: var(--text-body);
   line-height: 1.5;
+}
+
+.cmp-modal-combo-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmp-modal-combo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--text-title);
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(45, 106, 79, 0.14);
+}
+
+.cmp-modal-combo-item:last-child {
+  border-bottom: none;
+}
+
+.cmp-modal-combo-item strong {
+  color: var(--leaf-primary);
+  font-weight: 700;
 }
 
 .cmp-modal-desc {

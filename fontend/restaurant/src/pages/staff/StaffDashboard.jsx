@@ -21,6 +21,7 @@ import { getImageFullUrl } from '../../services/apiClient'
 import { getRole } from '../../utils/auth'
 import { subscribeWebSocket } from '../../services/websocketService'
 import { playStaffNotification, playReservationAlert } from '../../utils/soundNotification'
+import NotificationBell from '../../components/common/NotificationBell'
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0)
@@ -541,6 +542,7 @@ function StaffDashboard() {
 
         {/* Nút hành động phải */}
         <div className="waiter-topbar-right">
+          <NotificationBell variant="compact" />
           <button
             type="button"
             className="waiter-icon-btn"

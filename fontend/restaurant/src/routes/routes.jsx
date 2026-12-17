@@ -12,6 +12,7 @@ import TablesPage from '../pages/admin/TablesPage'
 import ReservationsPage from '../pages/admin/ReservationsPage'
 import PromotionsPage from '../pages/admin/PromotionsPage'
 import CustomersPage from '../pages/admin/CustomersPage'
+import AdminNotificationsPage from '../pages/admin/AdminNotificationsPage'
 import ManagerDashboard from '../pages/manager/ManagerDashboard'
 import StaffDashboard from '../pages/staff/StaffDashboard'
 import KitchenPage from '../pages/staff/KitchenPage'
@@ -78,6 +79,10 @@ export const router = createBrowserRouter([
   },
   {
     path: '/customer/login',
+    element: <CustomerAuthPage />,
+  },
+  {
+    path: '/customer/register',
     element: <CustomerAuthPage />,
   },
   {
@@ -183,6 +188,14 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
         <CustomersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/notifications',
+    element: (
+      <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
+        <AdminNotificationsPage />
       </ProtectedRoute>
     ),
   },

@@ -1,13 +1,19 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { LotusLogo } from './CustomerPage'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import CustomerNavbar from '../../components/customer/CustomerNavbar'
 import { loginUser, registerCustomer } from '../../services/authService'
 import { saveAuthSession, isCustomerLoggedIn } from '../../utils/auth'
 import '../../styles/pages/customer/CustomerPortal.css'
 
 export default function CustomerAuthPage() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState('login') // 'login' | 'register'
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+  const initialMode =
+    searchParams.get('mode') === 'register' || location.pathname === '/customer/register'
+      ? 'register'
+      : 'login'
+  const [mode, setMode] = useState(initialMode) // 'login' | 'register'
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [infoMsg, setInfoMsg] = useState('')
@@ -28,6 +34,14 @@ export default function CustomerAuthPage() {
     birthday: '',
     address: '',
   })
+
+  useEffect(() => {
+    const requestedMode =
+      searchParams.get('mode') === 'register' || location.pathname === '/customer/register'
+        ? 'register'
+        : 'login'
+    setMode(requestedMode)
+  }, [searchParams, location.pathname])
 
   useEffect(() => {
     if (isCustomerLoggedIn()) {
@@ -116,22 +130,8 @@ export default function CustomerAuthPage() {
   }
 
   return (
-    <div className="cp-portal-page">
-      <nav className="cp-portal-nav">
-        <Link to="/customer" className="cp-portal-brand">
-          <LotusLogo size={34} />
-          <div className="cp-portal-brand-text">
-            <strong>Hoa Sen</strong>
-            <small>Ẩm Thực Hà Thành · Tây Hồ</small>
-          </div>
-        </Link>
-
-        <div className="cp-portal-nav-links">
-          <Link to="/customer" className="cp-portal-nav-link">Trang chủ</Link>
-          <Link to="/customer/menu" className="cp-portal-nav-link">Thực đơn</Link>
-          <Link to="/customer/reservation" className="cp-portal-nav-link">Đặt bàn trực tuyến</Link>
-        </div>
-      </nav>
+    <div className="cp-portal-page cp-portal-page--fixed-nav">
+      <CustomerNavbar />
 
       <main className="cp-auth-main">
         <div className="cp-auth-shell">

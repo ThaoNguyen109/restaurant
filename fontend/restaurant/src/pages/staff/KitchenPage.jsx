@@ -11,6 +11,7 @@ import { getAllCombos } from '../../services/comboService'
 import { getImageFullUrl } from '../../services/apiClient'
 import { subscribeWebSocket } from '../../services/websocketService'
 import { playKitchenAlert } from '../../utils/soundNotification'
+import NotificationBell from '../../components/common/NotificationBell'
 
 function getElapsedMinutes(dateString) {
   if (!dateString) return 0
@@ -224,6 +225,7 @@ function KitchenPage() {
         </div>
 
         <div className="kds-topbar-right">
+          <NotificationBell variant="compact" />
           <div className="kds-clock">{currentTime}</div>
           <button className="kds-refresh-btn" onClick={fetchOrders} title="Làm mới">
             Làm mới

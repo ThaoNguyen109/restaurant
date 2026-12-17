@@ -41,6 +41,33 @@ public class EmailService {
         }
     }
 
+    @Async
+    public void sendNotificationHtmlEmail(String to, String title, String message) {
+        String safeTitle = title != null ? title : "Thông báo từ Nhà Hàng Hoa Sen";
+        String safeMessage = message != null ? message.replace("\n", "<br/>") : "";
+        String html = """
+            <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:0 auto;
+                        border:1px solid #e6ece8;border-radius:14px;overflow:hidden;color:#1e3527;">
+              <div style="background:linear-gradient(135deg,#2a4736,#3f6a51);
+                          padding:26px 24px;text-align:center;">
+                <h1 style="margin:0;font-size:22px;color:#fff;letter-spacing:0.5px;">🪷 Nhà Hàng Hoa Sen</h1>
+                <p style="margin:6px 0 0;color:rgba(255,255,255,0.88);font-size:13px;">
+                  Thông báo dành riêng cho Quý khách
+                </p>
+              </div>
+              <div style="padding:26px 28px;background:#ffffff;">
+                <h2 style="margin:0 0 12px;font-size:18px;color:#2a4736;">%s</h2>
+                <p style="color:#374151;line-height:1.7;font-size:15px;margin:0 0 20px;">%s</p>
+                <hr style="border:none;border-top:1px solid #eef2ef;margin:20px 0;" />
+                <p style="color:#6c7e72;font-size:12px;margin:0;text-align:center;">
+                  Trân trọng cảm ơn Quý khách đã đồng hành cùng Nhà Hàng Hoa Sen!
+                </p>
+              </div>
+            </div>
+            """.formatted(safeTitle, safeMessage);
+        doSendHtml(to, safeTitle, html);
+    }
+
     // ── Gửi email HTML (KHÔNG @Async – gọi từ nội bộ) ─────────────
     // Lưu ý: KHÔNG đặt @Async ở đây vì Spring AOP không proxy self-invocation.
     // Các method bên ngoài đã được đánh @Async nên thread vẫn là async.

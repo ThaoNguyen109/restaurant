@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import '../../styles/components/AdminLayout.css'
+import '../../styles/pages/admin/AdminPages.css'
 import '../../styles/pages/staff/StaffReservationsPage.css'
+import NotificationBell from '../../components/common/NotificationBell'
+import NotificationManagementPanel from '../../components/common/NotificationManagementPanel'
 import {
   getAllReservations,
   createReservation,
@@ -9,7 +14,7 @@ import {
   getTodayReservationCount,
 } from '../../services/reservationService'
 import { getActiveTables } from '../../services/tableService'
-import { getRole, logout } from '../../utils/auth'
+import { getRole, getFullName, getUsername, logout } from '../../utils/auth'
 import { subscribeWebSocket, isWebSocketConnected } from '../../services/websocketService'
 import { playReservationAlert } from '../../utils/soundNotification'
 import { buildApiUrl } from '../../config/api'
@@ -54,11 +59,23 @@ const EMPTY_FORM = {
 }
 
 export default function StaffReservationsPage() {
+  const navigate = useNavigate()
   const role = getRole()?.toUpperCase()
+  const displayName = getFullName() || getUsername() || 'Lễ tân'
+  const avatarInitials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(-2)
+    .map(w => w[0]?.toUpperCase())
+    .join('') || 'LT'
   const canAccessStaff   = ['ADMIN','MANAGER','WAITER','STAFF','RECEPTIONIST'].includes(role)
   const canAccessKitchen = ['ADMIN','MANAGER','KITCHEN','CHEF'].includes(role)
   const canAccessCashier = ['ADMIN','MANAGER','CASHIER'].includes(role)
   const canAccessAdmin   = ['ADMIN'].includes(role)
+
+  // ── Sidebar Section & Table Map Filter ─────────────────────────
+  const [activeSection, setActiveSection]       = useState('reservations') // 'reservations' | 'tables'
+  const [tableStatusFilter, setTableStatusFilter] = useState('ALL')       // 'ALL' | 'AVAILABLE' | 'OCCUPIED' | 'RESERVED'
 
   // ── Realtime ───────────────────────────────────────────────────
   const [soundEnabled, setSoundEnabled] = useState(() =>
@@ -141,7 +158,7 @@ export default function StaffReservationsPage() {
 
   // ── WebSocket listener ─────────────────────────────────────────
   useEffect(() => {
-    const unsub = subscribeWebSocket('/topic/reservations', (event) => {
+    const unsubRes = subscribeWebSocket('/topic/reservations', (event) => {
       if (event?.eventType === 'RESERVATION_CREATED') {
         const d = event.data
         if (soundEnabledRef.current) playReservationAlert()
@@ -158,7 +175,13 @@ export default function StaffReservationsPage() {
         if (loadDataRef.current) loadDataRef.current()
       }
     })
-    return () => { if (unsub) unsub() }
+    const unsubTables = subscribeWebSocket('/topic/tables', () => {
+      if (loadDataRef.current) loadDataRef.current()
+    })
+    return () => {
+      if (typeof unsubRes === 'function') unsubRes()
+      if (typeof unsubTables === 'function') unsubTables()
+    }
   }, [])
 
   // ── Sound ──────────────────────────────────────────────────────
@@ -188,12 +211,79 @@ export default function StaffReservationsPage() {
     cancelled: reservations.filter(r => r.status === 'CANCELLED' || r.status === 'NO_SHOW').length,
   }), [reservations, todayCount])
 
+  const isActiveTodayReservation = useCallback((r) => {
+    if (!r || (r.status !== 'CONFIRMED' && r.status !== 'PENDING')) return false
+    const todayStr = getTodayString()
+    if (r.reservationDate !== todayStr) return false
+    if (!r.reservationTime) return true
+
+    const [hh, mm] = String(r.reservationTime).split(':').map(Number)
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return true
+    const resDt = new Date()
+    resDt.setHours(hh, mm, 0, 0)
+    // Giữ hiển thị đặt trước trong ngày nếu chưa quá giờ hẹn quá 60 phút
+    return Date.now() <= resDt.getTime() + 60 * 60 * 1000
+  }, [])
+
+  const isFutureReservation = useCallback((r) => {
+    if (!r || (r.status !== 'CONFIRMED' && r.status !== 'PENDING')) return false
+    return r.reservationDate && r.reservationDate > getTodayString()
+  }, [])
+
+  const enrichedTables = useMemo(() => {
+    return [...tables]
+      .sort((a, b) => (a.tableNumber || 0) - (b.tableNumber || 0))
+      .map((table) => {
+        const activeTodayRes = reservations.find(
+          (r) => r.tableId === table.id && isActiveTodayReservation(r)
+        )
+        const futureRes = reservations
+          .filter((r) => r.tableId === table.id && isFutureReservation(r))
+          .sort((a, b) =>
+            `${a.reservationDate} ${a.reservationTime || ''}`.localeCompare(
+              `${b.reservationDate} ${b.reservationTime || ''}`
+            )
+          )[0]
+
+        let effectiveStatus = 'AVAILABLE'
+        if (table.status === 'OCCUPIED') {
+          effectiveStatus = 'OCCUPIED'
+        } else if (activeTodayRes) {
+          effectiveStatus = 'RESERVED'
+        }
+
+        return {
+          ...table,
+          effectiveStatus,
+          activeTodayRes,
+          futureRes,
+        }
+      })
+  }, [tables, reservations, isActiveTodayReservation, isFutureReservation])
+
+  const tableStats = useMemo(() => ({
+    total:     enrichedTables.length,
+    available: enrichedTables.filter(t => t.effectiveStatus === 'AVAILABLE').length,
+    occupied:  enrichedTables.filter(t => t.effectiveStatus === 'OCCUPIED').length,
+    reserved:  enrichedTables.filter(t => t.effectiveStatus === 'RESERVED').length,
+  }), [enrichedTables])
+
+  const filteredTables = useMemo(() => {
+    if (tableStatusFilter === 'ALL') return enrichedTables
+    return enrichedTables.filter(t => t.effectiveStatus === tableStatusFilter)
+  }, [enrichedTables, tableStatusFilter])
+
   // ── Form helpers ───────────────────────────────────────────────
   const setField = (k, v) => setFormData(p => ({ ...p, [k]: v }))
 
-  const handleOpenCreate = () => {
+  const handleOpenCreate = (preselectedTableId = '') => {
     setEditItem(null)
-    setFormData({ ...EMPTY_FORM, reservationDate: getTodayString(), status: 'CONFIRMED' })
+    setFormData({
+      ...EMPTY_FORM,
+      tableId: preselectedTableId ? String(preselectedTableId) : '',
+      reservationDate: getTodayString(),
+      status: 'CONFIRMED',
+    })
     setFormErrors({})
     setShowFormModal(true)
   }
@@ -287,58 +377,305 @@ export default function StaffReservationsPage() {
 
   // ─────────────────────────────────────────────────────────────
   return (
-    <div className="sr-container">
+    <div className="admin-layout sr-admin-shell">
 
-      {/* ── TOPBAR ────────────────────────────────────────────── */}
-      <header className="sr-topbar">
-        {/* Brand */}
-        <div className="sr-brand">
-          <div className="sr-brand-mark">RM</div>
-          <div>
-            <div className="sr-brand-name">Quản lý đặt bàn</div>
-            <div className="sr-brand-sub">Tiếp nhận &amp; điều phối chỗ ngồi</div>
+      {/* ── 1. SIDEBAR (Giống AdminLayout) ─────────────────────── */}
+      <aside className="admin-layout__sidebar">
+        <div className="admin-layout__brand">
+          <div className="admin-layout__brand-mark">🪷</div>
+          <div className="admin-layout__brand-text">
+            <h2>Lotus Lễ Tân</h2>
+            <p>Nhà Hàng Hoa Sen</p>
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="sr-nav">
-          {canAccessStaff   && <a href="/staff"        className="sr-nav-btn">Sơ đồ bàn</a>}
-          <button className="sr-nav-btn sr-nav-active">Đặt bàn</button>
-          {canAccessKitchen && <a href="/kitchen"      className="sr-nav-btn">Bếp</a>}
-          {canAccessCashier && <a href="/cashier"      className="sr-nav-btn">Thu ngân</a>}
-          {canAccessAdmin   && <a href="/admin/orders" className="sr-nav-btn">Admin</a>}
+        <nav className="admin-layout__nav" aria-label="Menu lễ tân">
+          <button
+            type="button"
+            className={activeSection === 'reservations' ? 'active' : ''}
+            onClick={() => setActiveSection('reservations')}
+          >
+            <span className="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+            <span>Đơn đặt bàn</span>
+            {stats.pending > 0 && <span className="sr-side-badge">{stats.pending}</span>}
+          </button>
+
+          <button
+            type="button"
+            className={activeSection === 'tables' ? 'active' : ''}
+            onClick={() => setActiveSection('tables')}
+          >
+            <span className="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="4" width="16" height="12" rx="2" />
+                <line x1="6" y1="16" x2="6" y2="20" />
+                <line x1="18" y1="16" x2="18" y2="20" />
+                <line x1="4" y1="10" x2="20" y2="10" />
+              </svg>
+            </span>
+            <span>Sơ đồ bàn trống</span>
+            <span className="sr-side-badge green">{tableStats.available}</span>
+          </button>
+
+          <button
+            type="button"
+            className={activeSection === 'notifications' ? 'active' : ''}
+            onClick={() => setActiveSection('notifications')}
+          >
+            <span className="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </span>
+            <span>Quản lý thông báo</span>
+          </button>
+
+          {canAccessStaff && (
+            <button type="button" onClick={() => navigate('/staff')}>
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                </svg>
+              </span>
+              <span>Phục vụ &amp; Gọi món</span>
+            </button>
+          )}
+
+          {canAccessKitchen && (
+            <button type="button" onClick={() => navigate('/kitchen')}>
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                </svg>
+              </span>
+              <span>Màn hình Bếp</span>
+            </button>
+          )}
+
+          {canAccessCashier && (
+            <button type="button" onClick={() => navigate('/cashier')}>
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+              </span>
+              <span>Thu ngân</span>
+            </button>
+          )}
+
+          {canAccessAdmin && (
+            <button type="button" onClick={() => navigate('/admin')}>
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10" />
+                  <line x1="12" y1="20" x2="12" y2="4" />
+                  <line x1="6" y1="20" x2="6" y2="14" />
+                </svg>
+              </span>
+              <span>Trang Quản trị</span>
+            </button>
+          )}
+
+          <button type="button" onClick={() => logout('Đã đăng xuất')}>
+            <span className="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </span>
+            <span>Đăng xuất</span>
+          </button>
         </nav>
 
-        {/* Right controls */}
-        <div className="sr-topbar-right">
-          <button
-            className={`sr-sound-btn${soundEnabled ? ' on' : ''}`}
-            onClick={toggleSound}
-            title={soundEnabled ? 'Tắt chuông' : 'Bật chuông'}
-          >
-            <span className={`sr-sound-dot${soundEnabled ? ' on' : ''}`} />
-            {soundEnabled ? 'Chuông: Bật' : 'Chuông: Tắt'}
-          </button>
+        <div className="admin-layout__footer">
+          <span className="shift-label">Ca làm việc</span>
+          <span className="shift-time">Hôm nay • 08:00 — 22:00</span>
+        </div>
+      </aside>
 
-          <button className="sr-nav-btn sr-nav-btn-muted" onClick={handleTestSound}>Thử chuông</button>
-
-          <div className="sr-clock">
-            <span className={`sr-ws-dot${wsConnected ? ' on' : ''}`} title={wsConnected ? 'Realtime: Đang kết nối' : 'Realtime: Mất kết nối'} />
-            {currentTime}
+      {/* ── 2. MAIN WRAPPER ─────────────────────────────────────── */}
+      <div className="admin-layout__wrapper">
+        <header className="admin-layout__topbar">
+          <div className="admin-layout__status-bar">
+            <div className="status-item">
+              <span className={`status-dot ${wsConnected ? 'online' : ''}`} />
+              <span className="status-label">Realtime:</span>
+              <span className="status-value">{wsConnected ? 'Trực tuyến' : 'Đang kết nối'}</span>
+            </div>
+            <div className="status-divider" />
+            <div className="status-item">
+              <span className="status-label">Giờ:</span>
+              <span className="status-value">{currentTime}</span>
+            </div>
+            <div className="status-divider" />
+            <div className="status-item">
+              <span className="status-label">Cơ sở:</span>
+              <span className="status-value">Nhà Hàng Hoa Sen</span>
+            </div>
           </div>
 
-          <button className="sr-btn-primary" onClick={handleOpenCreate}>
-            + Đặt bàn mới
-          </button>
+          <div className="admin-layout__topbar-right">
+            <button
+              type="button"
+              className={`sr-sound-btn${soundEnabled ? ' on' : ''}`}
+              onClick={toggleSound}
+              title={soundEnabled ? 'Tắt chuông' : 'Bật chuông'}
+            >
+              <span className={`sr-sound-dot${soundEnabled ? ' on' : ''}`} />
+              {soundEnabled ? 'Chuông: Bật' : 'Chuông: Tắt'}
+            </button>
 
-          <button className="sr-nav-btn sr-nav-icon-btn" onClick={loadData} title="Làm mới dữ liệu">Làm mới</button>
+            <button type="button" className="sr-nav-btn sr-nav-btn-muted" onClick={handleTestSound}>
+              Thử chuông
+            </button>
 
-          <button className="sr-nav-btn sr-nav-btn-muted" onClick={() => logout('Đã đăng xuất')} title="Đăng xuất">Đăng xuất</button>
-        </div>
-      </header>
+            <NotificationBell />
 
-      {/* ── MAIN ──────────────────────────────────────────────── */}
-      <main className="sr-main">
+            <div className="user-profile">
+              <div className="avatar">{avatarInitials}</div>
+              <div className="user-info">
+                <span className="name">{displayName}</span>
+                <span className="role">{role === 'RECEPTIONIST' ? 'Lễ tân' : role}</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="admin-layout__main">
+          <div className="admin-layout__header">
+            <div className="admin-layout__title">
+              <p className="subtitle">
+                {activeSection === 'notifications'
+                  ? 'Gửi thông báo tới khách hàng qua Email hoặc In-App'
+                  : 'Tiếp nhận & điều phối chỗ ngồi'}
+              </p>
+              <h1>
+                {activeSection === 'reservations'
+                  ? 'Quản lý đặt bàn'
+                  : activeSection === 'tables'
+                  ? 'Sơ đồ bàn trực quan'
+                  : 'Quản lý thông báo'}
+              </h1>
+            </div>
+            <div className="admin-layout__actions">
+              {activeSection !== 'notifications' && (
+                <>
+                  <button type="button" className="sr-btn-primary" onClick={() => handleOpenCreate()}>
+                    + Đặt bàn mới
+                  </button>
+                  <button type="button" className="sr-nav-btn sr-nav-icon-btn" onClick={loadData} title="Làm mới dữ liệu">
+                    Làm mới
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="admin-layout__content">
+            {activeSection === 'notifications' ? (
+              <NotificationManagementPanel />
+            ) : activeSection === 'tables' ? (
+              <section className="sr-tables-section">
+                <div className="sr-stats sr-table-stats">
+                  <div
+                    className={`sr-stat${tableStatusFilter === 'ALL' ? ' active' : ''}`}
+                    onClick={() => setTableStatusFilter('ALL')}
+                  >
+                    <div className="sr-stat-num">{tableStats.total}</div>
+                    <div className="sr-stat-lbl">Tổng số bàn</div>
+                  </div>
+                  <div
+                    className={`sr-stat${tableStatusFilter === 'AVAILABLE' ? ' active' : ''}`}
+                    onClick={() => setTableStatusFilter('AVAILABLE')}
+                  >
+                    <div className="sr-stat-num sr-col-confirmed">{tableStats.available}</div>
+                    <div className="sr-stat-lbl">Bàn đang trống</div>
+                  </div>
+                  <div
+                    className={`sr-stat${tableStatusFilter === 'OCCUPIED' ? ' active' : ''}`}
+                    onClick={() => setTableStatusFilter('OCCUPIED')}
+                  >
+                    <div className="sr-stat-num sr-col-cancelled">{tableStats.occupied}</div>
+                    <div className="sr-stat-lbl">Đang có khách</div>
+                  </div>
+                  <div
+                    className={`sr-stat${tableStatusFilter === 'RESERVED' ? ' active' : ''}`}
+                    onClick={() => setTableStatusFilter('RESERVED')}
+                  >
+                    <div className="sr-stat-num sr-col-pending">{tableStats.reserved}</div>
+                    <div className="sr-stat-lbl">Đã đặt trước</div>
+                  </div>
+                </div>
+
+                {filteredTables.length === 0 ? (
+                  <div className="sr-empty">
+                    <div className="sr-empty-title">Không có bàn phù hợp</div>
+                    <div className="sr-empty-sub">Thử chọn trạng thái khác để xem sơ đồ bàn.</div>
+                  </div>
+                ) : (
+                  <div className="sr-table-grid">
+                    {filteredTables.map((table) => {
+                      const isAvailable = table.effectiveStatus === 'AVAILABLE'
+                      const isReserved = table.effectiveStatus === 'RESERVED'
+                      const statusLabel = isAvailable
+                        ? 'Bàn trống'
+                        : isReserved
+                        ? 'Đã đặt trước'
+                        : 'Đang phục vụ'
+                      const statusClass = isAvailable
+                        ? 'available'
+                        : isReserved
+                        ? 'reserved'
+                        : 'occupied'
+
+                      const { activeTodayRes, futureRes } = table
+
+                      return (
+                        <div key={table.id} className={`sr-table-tile ${statusClass}`}>
+                          <div className="sr-table-tile-top">
+                            <span className="sr-table-num">Bàn {table.tableNumber}</span>
+                            <span className={`sr-table-badge ${statusClass}`}>{statusLabel}</span>
+                          </div>
+                          <div className="sr-table-cap">Sức chứa: {table.capacity || 4} khách</div>
+                          {activeTodayRes && (
+                            <div className="sr-table-res-info">
+                              Hôm nay: <strong>{activeTodayRes.customerName}</strong> ({activeTodayRes.reservationTime?.substring(0, 5)})
+                            </div>
+                          )}
+                          {!activeTodayRes && futureRes && (
+                            <div className="sr-table-res-info">
+                              Lịch tới: <strong>{futureRes.customerName}</strong> ({formatDate(futureRes.reservationDate)} · {futureRes.reservationTime?.substring(0, 5)})
+                            </div>
+                          )}
+                          {isAvailable && (
+                            <button
+                              type="button"
+                              className="sr-table-book-btn"
+                              onClick={() => handleOpenCreate(table.id)}
+                            >
+                              + Đặt bàn này
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </section>
+            ) : (
+              <>
 
         {/* New booking alert banner */}
         {newBookingAlert && (
@@ -640,7 +977,11 @@ export default function StaffReservationsPage() {
             </table>
           </div>
         )}
-      </main>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
 
       {/* ── MODAL: TẠO / SỬA ────────────────────────────────────── */}
       {showFormModal && (

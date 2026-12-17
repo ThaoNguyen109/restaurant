@@ -1,0 +1,183 @@
+/* ============================================================
+   CustomerNavbar.css – Shared Header for Customer Pages
+   ============================================================ */
+
+.cp-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 36px;
+  height: 76px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(45, 106, 79, 0.15);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.cp-navbar * {
+  box-sizing: border-box;
+}
+
+.cp-navbar.scrolled {
+  height: 68px;
+  box-shadow: 0 6px 24px rgba(45, 106, 79, 0.1);
+  border-bottom-color: rgba(45, 106, 79, 0.25);
+}
+
+.cp-nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.cp-nav-logo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cp-lotus-svg {
+  filter: drop-shadow(0 2px 6px rgba(45, 106, 79, 0.3));
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cp-nav-logo:hover .cp-lotus-svg {
+  transform: rotate(6deg) scale(1.06);
+}
+
+.cp-nav-logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.cp-nav-logo-text strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 21px;
+  font-weight: 700;
+  color: #2d6a4f;
+  letter-spacing: 0.02em;
+}
+
+.cp-nav-logo-text small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #d86888;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cp-nav-links > li > a {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #374151;
+  text-decoration: none;
+  padding: 8px 13px;
+  border-radius: 10px;
+  white-space: nowrap;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cp-nav-links > li > a:hover,
+.cp-nav-links > li > a.active {
+  color: #2d6a4f;
+  background: #edf7f2;
+}
+
+.cp-nav-links > li > a.active {
+  font-weight: 600;
+}
+
+.cp-nav-account-item {
+  display: flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.cp-nav-hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  background: #edf7f2;
+  border: 1px solid rgba(45, 106, 79, 0.2);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.cp-nav-hamburger span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #2d6a4f;
+  border-radius: 2px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 1024px) {
+  .cp-nav-hamburger {
+    display: flex;
+  }
+
+  .cp-nav-links {
+    display: none;
+    position: fixed;
+    top: 76px;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    flex-direction: column;
+    padding: 24px;
+    gap: 10px;
+    border-bottom: 1px solid rgba(45, 106, 79, 0.15);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.08);
+  }
+
+  .cp-nav-links.open {
+    display: flex;
+  }
+
+  .cp-nav-links > li {
+    width: 100%;
+  }
+
+  .cp-nav-links > li > a {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .cp-nav-account-item {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .cp-navbar {
+    padding: 0 20px;
+  }
+}

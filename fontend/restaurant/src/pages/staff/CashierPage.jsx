@@ -7,6 +7,7 @@ import { createVNPayUrl, processPaymentCheckout } from '../../services/paymentSe
 import { getActivePromotions, calculatePromotion } from '../../services/promotionService'
 import { getAllCustomers, getCustomerById, createCustomer } from '../../services/customerService'
 import { subscribeWebSocket } from '../../services/websocketService'
+import NotificationBell from '../../components/common/NotificationBell'
 
 const TIER_LABELS = {
   BRONZE: 'Đồng',
@@ -143,6 +144,29 @@ function CashierPage() {
       })
     return () => { mounted = false }
   }, [selectedOrder?.id, selectedOrder?.customerId])
+
+  // Tự động gợi ý khách hàng khi thu ngân gõ SĐT hoặc tên (debounce 250ms)
+  useEffect(() => {
+    const kw = customerSearchKw.trim()
+    if (!kw || kw.length < 2 || attachedCustomer || !selectedOrder) {
+      if (!kw) setCustomerResults([])
+      return
+    }
+    let active = true
+    const timer = setTimeout(async () => {
+      try {
+        const list = await getAllCustomers({ keyword: kw })
+        if (!active) return
+        setCustomerResults(Array.isArray(list) ? list : [])
+      } catch {
+        // ignore live search errors
+      }
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [customerSearchKw, attachedCustomer, selectedOrder?.id])
 
   const handleSearchCustomer = async (e) => {
     e?.preventDefault()
@@ -392,6 +416,7 @@ function CashierPage() {
         discountPercent: discountPercent,
         promotionCode: selectedPromoCode || undefined,
         customerId: attachedCustomer?.id || undefined,
+        customerPhone: !attachedCustomer && customerSearchKw.trim() ? customerSearchKw.trim() : undefined,
         note: `Thanh toán tại quầy - Bàn ${selectedOrder.tableNumber || 'Mang về'}`
       })
 
@@ -581,13 +606,18 @@ function CashierPage() {
 
   return (
     <div className="cashier-container">
-      {/* TOP BAR */}
+      {/* TOP BAR (Đồng bộ Lotus Theme với Bếp & Phục vụ) */}
       <header className="cashier-topbar">
         <div className="cashier-brand">
-          <div className="cashier-brand-icon">💵</div>
+          <div className="cashier-brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
           <div>
-            <h1 className="cashier-title">QUẦY THU NGÂN</h1>
-            <p className="cashier-subtitle">Thanh toán &amp; Xuất hóa đơn nhà hàng</p>
+            <h1 className="cashier-title">Quầy Thu Ngân</h1>
+            <p className="cashier-subtitle">Thanh toán &amp; Xuất hóa đơn • Lotus POS</p>
           </div>
         </div>
 
@@ -603,12 +633,55 @@ function CashierPage() {
         </div>
 
         <div className="cashier-topbar-right">
+          <NotificationBell variant="compact" />
           <div className="cashier-clock">{currentTime}</div>
-          <button className="cashier-link-btn" onClick={fetchData}>🔄 Làm mới</button>
-          {canAccessStaff   && <a href="/staff"              className="cashier-link-btn">🍽️ Phục vụ</a>}
-          {canAccessStaff   && <a href="/staff/reservations" className="cashier-link-btn">📅 Đặt bàn</a>}
-          {canAccessKitchen && <a href="/kitchen"            className="cashier-link-btn">🍳 Bếp</a>}
-          {canAccessAdmin   && <a href="/admin/orders"       className="cashier-link-btn">📊 Admin</a>}
+          <button type="button" className="cashier-link-btn" onClick={fetchData} title="Làm mới dữ liệu">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+            </svg>
+            <span>Làm mới</span>
+          </button>
+          {canAccessStaff && (
+            <a href="/staff" className="cashier-link-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                <path d="M7 2v20" />
+                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+              </svg>
+              <span>Phục vụ</span>
+            </a>
+          )}
+          {canAccessStaff && (
+            <a href="/staff/reservations" className="cashier-link-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>Đặt bàn</span>
+            </a>
+          )}
+          {canAccessKitchen && (
+            <a href="/kitchen" className="cashier-link-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z" />
+                <line x1="6" y1="17" x2="18" y2="17" />
+              </svg>
+              <span>Bếp</span>
+            </a>
+          )}
+          {canAccessAdmin && (
+            <a href="/admin/orders" className="cashier-link-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              <span>Admin</span>
+            </a>
+          )}
         </div>
       </header>
 
@@ -623,7 +696,12 @@ function CashierPage() {
           </div>
 
           <div className="cashier-search-box">
-            <span className="cashier-search-icon">🔍</span>
+            <span className="cashier-search-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </span>
             <input
               type="text"
               placeholder="Tìm theo số bàn, mã đơn..."
@@ -665,7 +743,7 @@ function CashierPage() {
                     <div className="cashier-order-card-bottom">
                       <div className="cashier-order-amount">{formatCurrency(order.totalAmount)}</div>
                       <span className={`cashier-status-pill ${order.status === 'BILLING_REQUESTED' || order.note?.includes('[YÊU CẦU THANH TOÁN]') ? 'BILLING_REQUESTED' : order.status}`}>
-                        {order.status === 'BILLING_REQUESTED' || order.note?.includes('[YÊU CẦU THANH TOÁN]') ? '🟣 Yêu cầu thanh toán'
+                        {order.status === 'BILLING_REQUESTED' || order.note?.includes('[YÊU CẦU THANH TOÁN]') ? 'Yêu cầu thanh toán'
                           : order.status === 'SERVING' ? 'Đang phục vụ'
                           : order.status === 'PREPARING' ? 'Đang nấu'
                           : 'Chờ xác nhận'}
@@ -691,8 +769,8 @@ function CashierPage() {
                         BÀN {activeOrder.tableNumber} — Đơn #{activeOrder.id}
                       </h2>
                       {isOrderPaid && (
-                        <span className="cashier-status-pill COMPLETED" style={{ background: '#dcfce7', color: '#15803d' }}>
-                          ✅ ĐÃ THANH TOÁN
+                        <span className="cashier-status-pill COMPLETED" style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' }}>
+                          Đã thanh toán
                         </span>
                       )}
                     </div>
@@ -705,26 +783,31 @@ function CashierPage() {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
                         className="cashier-print-btn"
-                        style={{ width: 'auto', padding: '6px 14px', background: '#16a34a', color: '#fff' }}
+                        style={{ width: 'auto', padding: '7px 14px', background: '#059669', borderColor: '#059669', color: '#fff' }}
                         onClick={handlePrintReceipt}
                       >
-                        🖨️ In hóa đơn
+                        In hóa đơn
                       </button>
                       <button
-                        className="cashier-link-btn"
-                        style={{ width: 'auto', padding: '6px 14px' }}
+                        className="cashier-print-btn"
+                        style={{ width: 'auto', padding: '7px 14px' }}
                         onClick={handleClearCompletedAndNext}
                       >
-                        ➡️ Đơn tiếp theo
+                        Đơn tiếp theo →
                       </button>
                     </div>
                   ) : (
                     <button
                       className="cashier-print-btn"
-                      style={{ width: 'auto', padding: '6px 14px' }}
+                      style={{ width: 'auto', padding: '7px 14px' }}
                       onClick={() => setShowBillModal(true)}
                     >
-                      🖨️ In phiếu tạm tính
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9" />
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                        <rect x="6" y="14" width="12" height="8" />
+                      </svg>
+                      <span>In phiếu tạm tính</span>
                     </button>
                   )}
                 </div>
@@ -744,23 +827,26 @@ function CashierPage() {
                       {(activeOrder.items || []).map(item => (
                         <tr key={item.id}>
                           <td>
-                            <div style={{ fontWeight: 700 }}>{item.itemName}</div>
-                            {item.note && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>📝 {item.note}</div>}
+                            <div style={{ fontWeight: 700, color: '#1e3527' }}>{item.itemName}</div>
+                            {item.note && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Ghi chú: {item.note}</div>}
                           </td>
-                          <td style={{ textAlign: 'center', fontWeight: 800 }}>{item.quantity}</td>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>{item.quantity}</td>
                           <td style={{ textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#b8860b' }}>
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#059669' }}>
                             {formatCurrency(item.subtotal)}
                           </td>
                           <td style={{ textAlign: 'center' }}>
                             <span style={{
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              color: isOrderPaid || item.status === 'SERVED' ? '#16a34a' : item.status === 'COOKING' ? '#d97706' : '#64748b'
+                              fontSize: '0.74rem',
+                              fontWeight: 600,
+                              padding: '2px 8px',
+                              borderRadius: '99px',
+                              background: isOrderPaid || item.status === 'SERVED' ? '#ecfdf5' : item.status === 'COOKING' ? '#fffbeb' : '#f1f5f9',
+                              color: isOrderPaid || item.status === 'SERVED' ? '#059669' : item.status === 'COOKING' ? '#d97706' : '#64748b'
                             }}>
-                              {isOrderPaid || item.status === 'SERVED' ? '✅ Hoàn tất'
-                                : item.status === 'COOKING' ? '🍳 Đang nấu'
-                                : '⏳ Chờ nấu'}
+                              {isOrderPaid || item.status === 'SERVED' ? 'Hoàn tất'
+                                : item.status === 'COOKING' ? 'Đang nấu'
+                                : 'Chờ nấu'}
                             </span>
                           </td>
                         </tr>
@@ -789,7 +875,7 @@ function CashierPage() {
                     <div className="cashier-calc-row">
                       <span>Hình thức:</span>
                       <span className="cashier-paid-method-tag">
-                        {activeOrder.paymentMethod === 'VNPAY' ? '🏦 Cổng VNPay' : '💵 Tiền mặt'}
+                        {activeOrder.paymentMethod === 'VNPAY' ? 'Cổng VNPay' : 'Tiền mặt'}
                       </span>
                     </div>
                     <div className="cashier-calc-row">
@@ -798,7 +884,9 @@ function CashierPage() {
                     </div>
                     {discountAmount > 0 && (
                       <div className="cashier-calc-row" style={{ color: '#ef4444' }}>
-                        <span>Giảm giá ({effectiveDiscountPercent}%):</span>
+                        <span>
+                          Giảm giá ({activeOrder.promotionCode ? activeOrder.promotionCode : `${effectiveDiscountPercent}%`}):
+                        </span>
                         <span>-{formatCurrency(discountAmount)}</span>
                       </div>
                     )}
@@ -840,21 +928,21 @@ function CashierPage() {
                       className="cashier-print-now-btn"
                       onClick={handlePrintReceipt}
                     >
-                      🖨️ IN HÓA ĐƠN NGAY
+                      In hóa đơn ngay
                     </button>
                     <button
                       type="button"
                       className="cashier-preview-btn"
                       onClick={() => setShowBillModal(true)}
                     >
-                      👁️ Xem mẫu hóa đơn
+                      Xem mẫu hóa đơn
                     </button>
                     <button
                       type="button"
                       className="cashier-next-order-btn"
                       onClick={handleClearCompletedAndNext}
                     >
-                      ➡️ Tiếp tục thu ngân
+                      Tiếp tục thu ngân →
                     </button>
                   </div>
                 </div>
@@ -1080,14 +1168,23 @@ function CashierPage() {
                       <button type="button"
                         className={`cashier-method-btn ${paymentMethod === 'CASH' ? 'active' : ''}`}
                         onClick={() => setPaymentMethod('CASH')}>
-                        <span>💵</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="2" y="6" width="20" height="12" rx="2" />
+                          <circle cx="12" cy="12" r="2" />
+                          <path d="M6 12h.01M18 12h.01" />
+                        </svg>
                         <span>Tiền mặt</span>
                       </button>
                       <button type="button"
                         className={`cashier-method-btn ${paymentMethod === 'VNPAY' ? 'active vnpay-btn-active' : ''}`}
                         onClick={() => setPaymentMethod('VNPAY')}>
-                        <span>🏦</span>
-                        <span>VNPay</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="3" width="7" height="7" />
+                          <rect x="14" y="3" width="7" height="7" />
+                          <rect x="3" y="14" width="7" height="7" />
+                          <path d="M14 14h3v3h-3zM17 17h4v4h-4z" />
+                        </svg>
+                        <span>VNPay QR</span>
                       </button>
                     </div>
                   </div>
@@ -1111,7 +1208,7 @@ function CashierPage() {
                   {paymentMethod === 'VNPAY' && (
                     <div className="cashier-vnpay-box">
                       <div className="cashier-vnpay-header">
-                        <strong style={{ fontSize: '0.88rem', color: '#0369a1' }}>🏦 Cổng VNPay Sandbox</strong>
+                        <strong style={{ fontSize: '0.88rem', color: '#0369a1' }}>Cổng VNPay Sandbox</strong>
                         <span className="cashier-vnpay-badge">Mã QR & Thẻ ảo</span>
                       </div>
 
@@ -1178,7 +1275,7 @@ function CashierPage() {
                           disabled={submittingCheckout || vnpayLoading}
                           onClick={() => handleVNPayCheckout(false)}
                         >
-                          {submittingCheckout ? 'Đang kết nối...' : `🚀 Mở VNPay (Máy tính)`}
+                          {submittingCheckout ? 'Đang kết nối...' : 'Mở VNPay (Máy tính)'}
                         </button>
                         <button
                           type="button"
@@ -1187,7 +1284,7 @@ function CashierPage() {
                           title="Mở sang tab mới để khách quét/nhập thẻ, tab thu ngân vẫn giữ nguyên"
                           onClick={() => handleVNPayCheckout(true)}
                         >
-                          🔗 Tab mới
+                          Tab mới
                         </button>
                       </div>
                     </div>
@@ -1201,7 +1298,10 @@ function CashierPage() {
                         disabled={submittingCheckout}
                         onClick={handleCheckoutSubmit}
                       >
-                        {submittingCheckout ? 'Đang xử lý...' : '✅ XÁC NHẬN THANH TOÁN & TRẢ BÀN'}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        <span>{submittingCheckout ? 'Đang xử lý...' : 'Xác nhận thanh toán & Trả bàn'}</span>
                       </button>
                     </div>
                   )}
@@ -1210,8 +1310,13 @@ function CashierPage() {
             </>
           ) : (
             <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '100px 20px', color: '#94a3b8' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '14px' }}>💵</div>
-              <h3>Vui lòng chọn một đơn hàng bên trái để thực hiện thanh toán</h3>
+              <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'center' }}>
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+              </div>
+              <h3 style={{ color: '#475569', fontSize: '1rem' }}>Vui lòng chọn một đơn hàng bên trái để thực hiện thanh toán</h3>
             </div>
           )}
         </div>
@@ -1279,7 +1384,10 @@ function CashierPage() {
                 </div>
                 {discountAmount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0', color: '#ef4444' }}>
-                    <span>Giảm giá ({effectiveDiscountPercent}%):</span><span>-{formatCurrency(discountAmount)}</span>
+                    <span>
+                      Giảm giá ({activeOrder.promotionCode ? activeOrder.promotionCode : `${effectiveDiscountPercent}%`}):
+                    </span>
+                    <span>-{formatCurrency(discountAmount)}</span>
                   </div>
                 )}
                 <div className="ord-bill-total-row" style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #000' }}>
@@ -1307,7 +1415,7 @@ function CashierPage() {
                 Đóng
               </button>
               <button type="button" className="cashier-checkout-btn" style={{ flex: 1 }} onClick={() => window.print()}>
-                🖨️ In ngay
+                In ngay
               </button>
             </div>
           </div>

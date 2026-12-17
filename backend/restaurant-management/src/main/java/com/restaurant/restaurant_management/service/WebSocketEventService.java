@@ -1,5 +1,6 @@
 package com.restaurant.restaurant_management.service;
 
+import com.restaurant.restaurant_management.dto.NotificationResponse;
 import com.restaurant.restaurant_management.dto.OrderResponse;
 import com.restaurant.restaurant_management.dto.ReservationResponse;
 import com.restaurant.restaurant_management.dto.RestaurantTableResponse;
@@ -89,6 +90,21 @@ public class WebSocketEventService {
             log.info("Sent WebSocket event to /topic/reservations: {}", eventType);
         } catch (Exception e) {
             log.error("Failed to send reservation websocket event", e);
+        }
+    }
+
+    public void sendNotificationEvent(String eventType, String message, NotificationResponse notification) {
+        try {
+            SocketEvent<NotificationResponse> event = SocketEvent.<NotificationResponse>builder()
+                    .eventType(eventType)
+                    .message(message)
+                    .timestamp(LocalDateTime.now().toString())
+                    .data(notification)
+                    .build();
+            messagingTemplate.convertAndSend("/topic/notifications", event);
+            log.info("Sent WebSocket notification event to /topic/notifications: {}", eventType);
+        } catch (Exception e) {
+            log.error("Failed to send notification websocket event", e);
         }
     }
 }

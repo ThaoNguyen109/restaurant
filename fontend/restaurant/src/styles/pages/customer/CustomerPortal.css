@@ -14,6 +14,10 @@
   flex-direction: column;
 }
 
+.cp-portal-page--fixed-nav {
+  padding-top: 76px;
+}
+
 .cp-portal-nav {
   position: sticky;
   top: 0;

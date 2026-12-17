@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,6 +30,7 @@ public class DataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional
     public void run(String... args) {
         seedCategoriesAndMenuItems();
         seedCombos();
@@ -451,25 +453,44 @@ public class DataSeeder implements CommandLineRunner {
             userRepository.save(cashier);
         }
 
-        // Seed tài khoản khách hàng mẫu liên kết với Nguyễn Văn An (0901234561)
-        if (userRepository.findByUsername("khachhang01").isEmpty()) {
-            customerRepository.findByPhone("0901234561").ifPresent(customer -> {
-                if (customer.getUser() == null) {
-                    User custUser = new User();
-                    custUser.setUsername("khachhang01");
-                    custUser.setPassword(passwordEncoder.encode("123456"));
-                    custUser.setFullName(customer.getName());
-                    custUser.setEmail(customer.getEmail());
-                    custUser.setPhone(customer.getPhone());
-                    custUser.setRole("CUSTOMER");
-                    custUser.setStatus("ACTIVE");
-                    custUser.setCreatedAt(LocalDateTime.now());
-                    custUser.setUpdatedAt(LocalDateTime.now());
-                    User savedCustUser = userRepository.save(custUser);
-                    customer.setUser(savedCustUser);
-                    customerRepository.save(customer);
-                }
-            });
+        // Tự động seed tài khoản đăng nhập (mật khẩu 123456) cho tất cả khách hàng chưa có tài khoản
+        List<Customer> allCustomers = customerRepository.findAll();
+        for (Customer customer : allCustomers) {
+            if (customer.getUser() != null) {
+                continue;
+            }
+
+            String baseUsername = String.format("khachhang%02d", customer.getId());
+            String username = baseUsername;
+            int suffix = 1;
+            while (userRepository.existsByUsername(username)) {
+                username = baseUsername + "_" + suffix++;
+            }
+
+            String email = (customer.getEmail() != null && !customer.getEmail().isBlank()
+                    && !userRepository.existsByEmail(customer.getEmail().trim().toLowerCase()))
+                    ? customer.getEmail().trim().toLowerCase()
+                    : null;
+
+            String phone = (customer.getPhone() != null && !customer.getPhone().isBlank()
+                    && !userRepository.existsByPhone(customer.getPhone().trim()))
+                    ? customer.getPhone().trim()
+                    : null;
+
+            User custUser = new User();
+            custUser.setUsername(username);
+            custUser.setPassword(passwordEncoder.encode("123456"));
+            custUser.setFullName(customer.getName() != null ? customer.getName() : username);
+            custUser.setEmail(email);
+            custUser.setPhone(phone);
+            custUser.setRole("CUSTOMER");
+            custUser.setStatus("ACTIVE");
+            custUser.setCreatedAt(LocalDateTime.now());
+            custUser.setUpdatedAt(LocalDateTime.now());
+
+            User savedCustUser = userRepository.save(custUser);
+            customer.setUser(savedCustUser);
+            customerRepository.save(customer);
         }
     }
 

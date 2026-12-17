@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import '../../styles/pages/customer/CustomerMenuPage.css'
 import { getAllCategories } from '../../services/categoryService'
 import { getAllMenuItems } from '../../services/menuItemService'
+import { getAllCombos } from '../../services/comboService'
 import { getImageFullUrl } from '../../services/apiClient'
-import { isCustomerLoggedIn, getFullName } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
-import { LotusLogo } from './CustomerPage'
+import CustomerNavbar from '../../components/customer/CustomerNavbar'
 
 /* ── Format tiền VNĐ ── */
 const fmt = (n) => (!n ? '0' : Number(n).toLocaleString('vi-VN'))
@@ -47,18 +47,36 @@ function DishModal({ dish, onClose, onBook }) {
         {/* Cột thông tin phải */}
         <div className="cmp-modal-content">
           <div className="cmp-modal-top">
-            <span className="cmp-modal-label">Món Ăn Đặc Sắc · Hoa Sen</span>
+            <span className="cmp-modal-label">
+              {dish.isCombo ? 'Combo Ưu Đãi · Hoa Sen' : 'Món Ăn Đặc Sắc · Hoa Sen'}
+            </span>
             <h2 className="cmp-modal-name">{dish.name}</h2>
 
-            {dish.mainIngredients && (
+            {dish.isCombo && dish.items && dish.items.length > 0 ? (
+              <div className="cmp-modal-ingr-box">
+                <div className="cmp-modal-ingr-title">
+                  Gồm {dish.items.length} món trong combo
+                </div>
+                <ul className="cmp-modal-combo-list">
+                  {dish.items.map((ci, idx) => (
+                    <li key={idx} className="cmp-modal-combo-item">
+                      <span>{ci.menuItemName}</span>
+                      <strong>{ci.quantity}x</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : dish.mainIngredients ? (
               <div className="cmp-modal-ingr-box">
                 <div className="cmp-modal-ingr-title">Nguyên liệu & Gia vị chính</div>
                 <p className="cmp-modal-ingr-text">{dish.mainIngredients}</p>
               </div>
-            )}
+            ) : null}
 
             <p className="cmp-modal-desc">
-              {dish.description || 'Món ăn tinh tế được chuẩn bị công phu bởi bếp trưởng nhà hàng Hoa Sen, mang đến hương vị đậm đà và trải nghiệm ẩm thực trọn vẹn.'}
+              {dish.description || (dish.isCombo
+                ? 'Combo ưu đãi được kết hợp hài hòa bởi bếp trưởng nhà hàng Hoa Sen, mang đến trải nghiệm ẩm thực trọn vẹn và tiết kiệm.'
+                : 'Món ăn tinh tế được chuẩn bị công phu bởi bếp trưởng nhà hàng Hoa Sen, mang đến hương vị đậm đà và trải nghiệm ẩm thực trọn vẹn.')}
             </p>
           </div>
 
@@ -93,7 +111,9 @@ function DishCard({ item, onClick }) {
           onError={(e) => { e.target.src = fallback }}
         />
         {item.categoryName && (
-          <span className="cmp-card-cat-tag">{item.categoryName}</span>
+          <span className={`cmp-card-cat-tag ${item.isCombo ? 'combo' : ''}`}>
+            {item.categoryName}
+          </span>
         )}
       </div>
 
@@ -101,14 +121,23 @@ function DishCard({ item, onClick }) {
       <div className="cmp-card-body">
         <h3 className="cmp-card-name">{item.name}</h3>
 
-        {item.mainIngredients && (
+        {item.isCombo && item.items && item.items.length > 0 ? (
+          <div className="cmp-card-ingredients">
+            <span>
+              Gồm {item.items.length} món:{' '}
+              {item.items.map((ci) => `${ci.quantity}x ${ci.menuItemName}`).join(', ')}
+            </span>
+          </div>
+        ) : item.mainIngredients ? (
           <div className="cmp-card-ingredients">
             <span>{item.mainIngredients}</span>
           </div>
-        )}
+        ) : null}
 
         <p className="cmp-card-desc">
-          {item.description || 'Món ăn đặc sản thơm ngon, đậm đà phong vị ẩm thực truyền thống Việt Nam.'}
+          {item.description || (item.isCombo
+            ? 'Combo ưu đãi được kết hợp hài hòa từ những món đặc sắc nhất tại Nhà Hàng Hoa Sen.'
+            : 'Món ăn đặc sản thơm ngon, đậm đà phong vị ẩm thực truyền thống Việt Nam.')}
         </p>
 
         <div className="cmp-card-footer">
@@ -135,6 +164,7 @@ export default function CustomerMenuPage() {
 
   const [categories, setCategories]       = useState([])
   const [menuItems, setMenuItems]         = useState([])
+  const [combos, setCombos]               = useState([])
   const [loading, setLoading]             = useState(true)
   const [selectedCat, setSelectedCat]     = useState('ALL')
   const [searchKw, setSearchKw]           = useState('')
@@ -146,12 +176,14 @@ export default function CustomerMenuPage() {
     ;(async () => {
       try {
         setLoading(true)
-        const [cats, items] = await Promise.all([
+        const [cats, items, coms] = await Promise.all([
           getAllCategories().catch(() => []),
           getAllMenuItems({ status: 'ACTIVE' }).catch(() => []),
+          getAllCombos().catch(() => []),
         ])
         setCategories(cats.filter((c) => c.status === 'ACTIVE' || !c.status))
         setMenuItems(items.filter((i) => i.status === 'ACTIVE' || !i.status))
+        setCombos(coms.filter((c) => c.status === 'ACTIVE' || !c.status))
       } catch (e) {
         console.error(e)
       } finally {
@@ -161,11 +193,21 @@ export default function CustomerMenuPage() {
   }, [])
 
   /* ── Filter & Sort ── */
-  const processedItems = (() => {
-    let list = [...menuItems]
+  const normalizedCombos = combos.map((c) => ({
+    ...c,
+    isCombo: true,
+    categoryName: 'Combo Ưu Đãi',
+  }))
 
-    if (selectedCat !== 'ALL') {
-      list = list.filter(
+  const processedItems = (() => {
+    let list = []
+
+    if (selectedCat === 'COMBOS') {
+      list = [...normalizedCombos]
+    } else if (selectedCat === 'ALL') {
+      list = [...normalizedCombos, ...menuItems]
+    } else {
+      list = menuItems.filter(
         (i) => String(i.categoryId) === String(selectedCat) || i.categoryName === selectedCat
       )
     }
@@ -176,7 +218,10 @@ export default function CustomerMenuPage() {
         (i) =>
           i.name.toLowerCase().includes(kw) ||
           (i.mainIngredients && i.mainIngredients.toLowerCase().includes(kw)) ||
-          (i.description && i.description.toLowerCase().includes(kw))
+          (i.description && i.description.toLowerCase().includes(kw)) ||
+          (i.isCombo &&
+            Array.isArray(i.items) &&
+            i.items.some((ci) => (ci.menuItemName || '').toLowerCase().includes(kw)))
       )
     }
 
@@ -196,69 +241,8 @@ export default function CustomerMenuPage() {
   return (
     <div className="cmp-page">
 
-      {/* ── TOP NAV ── */}
-      <nav className="cmp-nav">
-        <Link to="/customer" className="cmp-nav-brand">
-          <div className="cmp-nav-brand-icon">
-            <LotusLogo size={32} />
-          </div>
-          <div className="cmp-nav-brand-text">
-            <span className="cmp-nav-brand-name">Hoa Sen</span>
-            <small className="cmp-nav-brand-sub">Ẩm Thực Hà Thành · Tây Hồ</small>
-          </div>
-        </Link>
-
-        <div className="cmp-nav-links">
-          <Link to="/customer" className="cmp-nav-link">Trang chủ</Link>
-          <Link to="/customer#about" className="cmp-nav-link">Giới thiệu</Link>
-          <Link
-            to={isCustomerLoggedIn() ? '/customer/profile' : '/customer/login'}
-            className="cmp-nav-link"
-          >
-            {isCustomerLoggedIn() ? (getFullName() || 'Tài khoản') : 'Thành viên'}
-          </Link>
-          <Link to="/customer/reservation" className="cmp-nav-btn">
-            🌸 Đặt bàn ngay
-          </Link>
-        </div>
-      </nav>
-
-      {/* ── HERO BANNER ── */}
-      <section className="cmp-hero">
-        <div className="cmp-hero-inner">
-          <div className="cmp-hero-text">
-            <div className="cmp-hero-eyebrow">
-              Thực Đơn Nhà Hàng Hoa Sen · Mỹ Vị Hà Thành
-            </div>
-            <h1>
-              Tinh Hoa Ẩm Thực<br /><em>Hà Thành</em>
-            </h1>
-            <p className="cmp-hero-sub">
-              Hương vị Tràng An thanh nhã hòa quyện cùng nguyên liệu tinh tuyển từ đầm sen Tây Hồ
-            </p>
-            <div className="cmp-hero-tags">
-              <span className="cmp-hero-tag">🌱 Nguyên liệu tươi lành</span>
-              <span className="cmp-hero-tag">👨‍🍳 Nghệ nhân ẩm thực Hà Nội</span>
-              <span className="cmp-hero-tag">🕒 09:30 – 22:30 hàng ngày</span>
-            </div>
-          </div>
-
-          {/* Stats cards */}
-          <div className="cmp-hero-stats">
-            {[
-              { num: menuItems.length || '—', label: 'Món ăn sẵn sàng' },
-              { num: categories.length || '—', label: 'Danh mục ẩm thực' },
-              { num: '12+', label: 'Năm đồng hành' },
-              { num: '4.9 ★', label: 'Đánh giá món ăn' },
-            ].map((s) => (
-              <div className="cmp-hero-stat" key={s.label}>
-                <span className="cmp-hero-stat-num">{s.num}</span>
-                <span className="cmp-hero-stat-label">{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ── SHARED NAVBAR ── */}
+      <CustomerNavbar />
 
       {/* ── MENU CATALOG SECTION ── */}
       <main className="cmp-main-section">
@@ -273,8 +257,18 @@ export default function CustomerMenuPage() {
                 onClick={() => setSelectedCat('ALL')}
               >
                 Tất cả món
-                <span className="cmp-cat-pill-count">{menuItems.length}</span>
+                <span className="cmp-cat-pill-count">{menuItems.length + combos.length}</span>
               </button>
+
+              {combos.length > 0 && (
+                <button
+                  className={`cmp-cat-pill ${selectedCat === 'COMBOS' ? 'active' : ''}`}
+                  onClick={() => setSelectedCat('COMBOS')}
+                >
+                  Combo Ưu Đãi
+                  <span className="cmp-cat-pill-count">{combos.length}</span>
+                </button>
+              )}
 
               {categories.map((cat) => (
                 <button
@@ -297,7 +291,7 @@ export default function CustomerMenuPage() {
                 </svg>
                 <input
                   type="text"
-                  placeholder="Tìm món ăn, nguyên liệu, hương vị..."
+                  placeholder="Tìm món ăn, combo, nguyên liệu..."
                   value={searchKw}
                   onChange={(e) => setSearchKw(e.target.value)}
                 />
@@ -316,7 +310,7 @@ export default function CustomerMenuPage() {
               <div className="cmp-toolbar-info">
                 {!loading && (
                   <span className="cmp-toolbar-count">
-                    Hiển thị <strong>{processedItems.length}</strong> / {menuItems.length} món
+                    Hiển thị <strong>{processedItems.length}</strong> / {menuItems.length + combos.length} món &amp; combo
                     {searchKw && <> cho từ khóa "<strong>{searchKw}</strong>"</>}
                   </span>
                 )}
@@ -380,7 +374,7 @@ export default function CustomerMenuPage() {
             ) : (
               processedItems.map((item) => (
                 <DishCard
-                  key={item.id}
+                  key={item.isCombo ? `combo-${item.id}` : `item-${item.id}`}
                   item={item}
                   onClick={() => setSelectedDish(item)}
                 />
@@ -397,7 +391,7 @@ export default function CustomerMenuPage() {
           onClose={() => setSelectedDish(null)}
           onBook={() => {
             setSelectedDish(null)
-            navigate('/customer#reservation')
+            navigate('/customer/reservation')
           }}
         />
       )}

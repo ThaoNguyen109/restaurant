@@ -1,0 +1,15 @@
+package com.restaurant.restaurant_management.entity;
+
+public enum NotificationType {
+    ORDER_CREATED,
+    ORDER_STATUS_CHANGED,
+    ITEM_ADDED,
+    ITEM_STATUS_CHANGED,
+    ITEM_DELETED,
+    RESERVATION_CREATED,
+    RESERVATION_CONFIRMED,
+    RESERVATION_CANCELLED,
+    RESERVATION_STATUS_CHANGED,
+    PAYMENT_SUCCESS,
+    SYSTEM_ALERT
+}

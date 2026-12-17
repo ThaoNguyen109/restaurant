@@ -1359,3 +1359,137 @@
   .sr-toolbar { padding: 12px; }
   .sr-stats { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* ── AdminLayout Shell & Sơ đồ bàn trống (Lễ tân) ─────────────── */
+.sr-admin-shell .admin-layout__nav button {
+  justify-content: flex-start;
+}
+
+.sr-side-badge {
+  margin-left: auto;
+  background: #d86888;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  line-height: 1.2;
+}
+
+.sr-side-badge.green {
+  background: #10b981;
+}
+
+.sr-tables-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sr-table-stats {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.sr-table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.sr-table-tile {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sr-table-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(30, 53, 39, 0.08);
+}
+
+.sr-table-tile.available {
+  border-left: 4px solid #10b981;
+  background: #f6fef9;
+}
+
+.sr-table-tile.occupied {
+  border-left: 4px solid #d86888;
+  background: #fff9fb;
+}
+
+.sr-table-tile.reserved {
+  border-left: 4px solid #f59e0b;
+  background: #fffdf5;
+}
+
+.sr-table-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sr-table-num {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e3527;
+}
+
+.sr-table-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.sr-table-badge.available {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.sr-table-badge.occupied {
+  background: #fce7f0;
+  color: #9d174d;
+}
+
+.sr-table-badge.reserved {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.sr-table-cap {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.sr-table-res-info {
+  font-size: 0.78rem;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px dashed #cbd5e1;
+}
+
+.sr-table-book-btn {
+  margin-top: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #2a4736;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.sr-table-book-btn:hover {
+  background: #1e3527;
+}

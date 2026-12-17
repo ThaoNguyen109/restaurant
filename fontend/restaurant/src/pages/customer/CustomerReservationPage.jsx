@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { createReservation } from '../../services/reservationService'
 import { getMyCustomerProfile } from '../../services/customerService'
-import { isCustomerLoggedIn, getFullName } from '../../utils/auth'
+import { isCustomerLoggedIn } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
-import { LotusLogo } from './CustomerPage'
+import CustomerNavbar from '../../components/customer/CustomerNavbar'
 import '../../styles/pages/customer/CustomerReservationPage.css'
 
 export default function CustomerReservationPage() {
@@ -145,56 +145,8 @@ export default function CustomerReservationPage() {
 
   return (
     <div className="crp-page">
-      {/* ── NAVBAR ── */}
-      <nav className="crp-nav">
-        <Link to="/customer" className="crp-nav-brand">
-          <div className="crp-nav-brand-icon">
-            <LotusLogo size={34} />
-          </div>
-          <div className="crp-nav-brand-text">
-            <span className="crp-nav-brand-name">Hoa Sen</span>
-            <small className="crp-nav-brand-sub">Ẩm Thực Hà Thành · Tây Hồ</small>
-          </div>
-        </Link>
-
-        <div className="crp-nav-links">
-          <Link to="/customer" className="crp-nav-link">Trang chủ</Link>
-          <Link to="/customer#about" className="crp-nav-link">Giới thiệu</Link>
-          <Link to="/customer/menu" className="crp-nav-link">Thực đơn</Link>
-          <Link
-            to={isCustomerLoggedIn() ? '/customer/profile' : '/customer/login'}
-            className="crp-nav-link"
-          >
-            {isCustomerLoggedIn() ? (getFullName() || 'Tài khoản') : 'Thành viên'}
-          </Link>
-          <span className="crp-nav-badge">Đặt bàn trực tuyến</span>
-        </div>
-      </nav>
-
-      {/* ── HERO BANNER ── */}
-      <header className="crp-header">
-        <div className="crp-header-container">
-          <span className="crp-tag">Đặt bàn trực tuyến</span>
-          <h1>Đặt Bàn Trải Nghiệm Ẩm Thực</h1>
-          <p className="crp-header-desc">
-            Kính mời quý khách đặt chỗ trước để Nhà Hàng Hoa Sen chuẩn bị vị trí ngồi đẹp nhất bên làn gió mát lành của Hồ Tây
-          </p>
-          <div className="crp-header-meta">
-            <span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              Số 68 Phố Quảng Bá, Q. Tây Hồ, Hà Nội
-            </span>
-            <span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              Hotline: (024) 3719 8899 · (024) 3828 1234
-            </span>
-            <span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              09:30 – 22:30 hàng ngày
-            </span>
-          </div>
-        </div>
-      </header>
+      {/* ── SHARED NAVBAR ── */}
+      <CustomerNavbar />
 
       {/* ── MAIN CONTENT ── */}
       <main className="crp-main">
