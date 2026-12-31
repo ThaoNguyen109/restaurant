@@ -16,6 +16,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByTxnRef(String txnRef);
 
+    boolean existsByOrderIdAndStatus(Long orderId, String status);
+
     List<Payment> findByCreatedAtBetweenOrderByCreatedAtDesc(LocalDateTime start, LocalDateTime end);
 
     List<Payment> findByPaymentMethodOrderByCreatedAtDesc(String paymentMethod);

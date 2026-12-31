@@ -1,0 +1,72 @@
+@startuml
+title 06 - Sequence Diagram: Quản lý bàn ăn & Trạng thái bàn (RestaurantTableController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Nhân viên / Quản lý" as Staff
+boundary "Table Map UI" as UI
+control "RestaurantTableController" as Ctrl
+control "RestaurantTableService" as Svc
+entity "RestaurantTableRepository" as Repo
+database "MySQL DB" as DB
+control "WebSocketEventService" as WS
+participant "STOMP Broker\n(/topic/tables)" as Broker
+
+autonumber
+
+alt Xem danh sách bàn (GET /api/tables)
+    Staff -> UI: Mở sơ đồ bàn
+    activate UI
+    UI -> Ctrl: GET /api/tables
+    activate Ctrl
+    Ctrl -> Svc: getAvailableOrAllTables(...)
+    activate Svc
+    Svc -> Repo: findAll()
+    activate Repo
+    Repo -> DB: SELECT * FROM restaurant_tables
+    DB --> Repo: List<RestaurantTable>
+    Repo --> Svc: List<RestaurantTable>
+    deactivate Repo
+    Svc --> Ctrl: List<RestaurantTableResponse>
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Staff: Hiển thị sơ đồ bàn & trạng thái
+    deactivate UI
+
+else Cập nhật trạng thái bàn (PATCH /api/tables/{id}/status)
+    Staff -> UI: Chuyển trạng thái bàn\n(AVAILABLE / OCCUPIED / RESERVED / CLEANING)
+    activate UI
+    UI -> Ctrl: PATCH /api/tables/{id}/status
+    activate Ctrl
+    Ctrl -> Svc: updateTableStatus(id, status)
+    activate Svc
+    Svc -> Repo: findById(id)
+    activate Repo
+    Repo -> DB: SELECT * FROM restaurant_tables WHERE id = ?
+    DB --> Repo: RestaurantTable
+    Repo --> Svc: RestaurantTable
+    deactivate Repo
+
+    Svc -> Repo: save(table)
+    activate Repo
+    Repo -> DB: UPDATE restaurant_tables SET status = ?
+    DB --> Repo: savedTable
+    Repo --> Svc: RestaurantTable
+    deactivate Repo
+
+    Svc -> WS: sendTableUpdate(tableResponse)
+    activate WS
+    WS -> Broker: convertAndSend("/topic/tables", event)
+    deactivate WS
+
+    Svc --> Ctrl: RestaurantTableResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Staff: Cập nhật giao diện sơ đồ bàn
+    deactivate UI
+end
+@enduml

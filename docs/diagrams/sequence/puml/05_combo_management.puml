@@ -1,0 +1,90 @@
+@startuml
+title 05 - Sequence Diagram: Quản lý Combo món ăn (ComboController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Admin / Manager" as Admin
+boundary "Combo Management UI" as UI
+control "ComboController" as Ctrl
+control "ComboService" as Svc
+control "FileStorageService" as FileSvc
+entity "ComboRepository" as ComboRepo
+entity "ComboItemRepository" as ItemRepo
+entity "MenuItemRepository" as MenuRepo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Tạo mới Combo (POST /api/combos)
+    Admin -> UI: Nhập tên, giá combo, ảnh & danh sách món
+    activate UI
+    UI -> Ctrl: POST /api/combos\n(multipart/form-data)
+    activate Ctrl
+    Ctrl -> Svc: createCombo(request, imageFile)
+    activate Svc
+    opt Có ảnh upload
+        Svc -> FileSvc: storeFile(imageFile)
+        activate FileSvc
+        FileSvc --> Svc: imageUrl
+        deactivate FileSvc
+    end
+    Svc -> ComboRepo: save(Combo)
+    activate ComboRepo
+    ComboRepo -> DB: INSERT INTO combos
+    DB --> ComboRepo: savedCombo
+    ComboRepo --> Svc: Combo
+    deactivate ComboRepo
+    Svc --> Ctrl: ComboResponse
+    deactivate Svc
+    Ctrl --> UI: 201 Created
+    deactivate Ctrl
+    UI --> Admin: Tạo combo thành công
+    deactivate UI
+
+else Cập nhật danh sách món trong Combo (PUT /api/combos/{comboId}/items)
+    Admin -> UI: Chọn các món & số lượng cho Combo
+    activate UI
+    UI -> Ctrl: PUT /api/combos/{comboId}/items\n(List<ComboItemRequest>)
+    activate Ctrl
+    Ctrl -> Svc: replaceComboItems(comboId, items)
+    activate Svc
+    Svc -> ComboRepo: findById(comboId)
+    activate ComboRepo
+    ComboRepo -> DB: SELECT * FROM combos WHERE id = ?
+    DB --> ComboRepo: Combo
+    ComboRepo --> Svc: Combo
+    deactivate ComboRepo
+
+    Svc -> ItemRepo: deleteByComboId(comboId)
+    activate ItemRepo
+    ItemRepo -> DB: DELETE FROM combo_items WHERE combo_id = ?
+    DB --> ItemRepo: void
+    ItemRepo --> Svc: void
+    deactivate ItemRepo
+
+    loop Với mỗi món trong danh sách mới
+        Svc -> MenuRepo: findById(menuItemId)
+        activate MenuRepo
+        MenuRepo -> DB: SELECT * FROM menu_items WHERE id = ?
+        DB --> MenuRepo: MenuItem
+        MenuRepo --> Svc: MenuItem
+        deactivate MenuRepo
+
+        Svc -> ItemRepo: save(ComboItem)
+        activate ItemRepo
+        ItemRepo -> DB: INSERT INTO combo_items
+        DB --> ItemRepo: savedComboItem
+        ItemRepo --> Svc: ComboItem
+        deactivate ItemRepo
+    end
+
+    Svc --> Ctrl: List<ComboItemResponse>
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Admin: Cập nhật thành phần Combo thành công
+    deactivate UI
+end
+@enduml

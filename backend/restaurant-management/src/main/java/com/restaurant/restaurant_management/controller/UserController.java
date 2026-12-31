@@ -30,10 +30,11 @@ public class UserController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String group,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ResponseEntity.ok(userService.searchUsers(keyword, role, status, page, size));
+        return ResponseEntity.ok(userService.searchUsers(keyword, role, status, group, page, size));
     }
 
     /**
@@ -43,17 +44,20 @@ public class UserController {
     public ResponseEntity<List<UserResponse>> getAllUsers(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String role,
-            @RequestParam(required = false) String status
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String group
     ) {
-        return ResponseEntity.ok(userService.getAllUsers(keyword, role, status));
+        return ResponseEntity.ok(userService.getAllUsers(keyword, role, status, group));
     }
 
     /**
      * Thống kê tổng quan tài khoản người dùng
      */
     @GetMapping("/stats")
-    public ResponseEntity<UserStatsResponse> getStats() {
-        return ResponseEntity.ok(userService.getUserStats());
+    public ResponseEntity<UserStatsResponse> getStats(
+            @RequestParam(required = false) String group
+    ) {
+        return ResponseEntity.ok(userService.getUserStats(group));
     }
 
     /**

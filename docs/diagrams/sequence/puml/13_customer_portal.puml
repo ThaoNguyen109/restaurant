@@ -1,0 +1,80 @@
+@startuml
+title 13 - Sequence Diagram: Cổng thông tin khách hàng (CustomerPortalController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Khách hàng (Đã đăng nhập)" as Customer
+boundary "Customer Portal UI" as UI
+control "CustomerPortalController" as Ctrl
+control "CustomerPortalService" as Svc
+control "PasswordEncoder" as Enc
+entity "UserRepository" as UserRepo
+entity "CustomerRepository" as CustRepo
+entity "OrderRepository" as OrderRepo
+entity "ReservationRepository" as ResRepo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Xem hồ sơ, điểm tích lũy & lịch sử đơn/đặt bàn (GET /api/customer-portal/me)
+    Customer -> UI: Truy cập trang Cá nhân
+    activate UI
+    UI -> Ctrl: GET /api/customer-portal/me\n(JWT Authentication)
+    activate Ctrl
+    Ctrl -> Svc: getMyProfile(username)
+    activate Svc
+    Svc -> UserRepo: findByUsername(username)
+    activate UserRepo
+    UserRepo -> DB: SELECT * FROM users WHERE username = ?
+    DB --> UserRepo: User
+    UserRepo --> Svc: User
+    deactivate UserRepo
+
+    Svc -> CustRepo: findByUserId(user.id)
+    activate CustRepo
+    CustRepo -> DB: SELECT * FROM customers WHERE user_id = ?
+    DB --> CustRepo: Customer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+
+    Svc -> OrderRepo: findByCustomerIdOrderByCreatedAtDesc(customer.id)
+    Svc -> ResRepo: findByCustomerIdOrPhone(customer.id, phone)
+    Svc --> Ctrl: CustomerPortalResponse(profile, orders, reservations)
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Customer: Hiển thị thông tin cá nhân, điểm & lịch sử
+    deactivate UI
+
+else Cập nhật thông tin hoặc Đổi mật khẩu
+    Customer -> UI: Sửa hồ sơ / Nhập mật khẩu cũ & mới
+    activate UI
+    alt Cập nhật hồ sơ (PUT /api/customer-portal/me)
+        UI -> Ctrl: PUT /api/customer-portal/me
+        activate Ctrl
+        Ctrl -> Svc: updateMyProfile(username, request)
+        activate Svc
+        Svc -> CustRepo: save(customer)
+        Svc --> Ctrl: CustomerPortalResponse
+        deactivate Svc
+        Ctrl --> UI: 200 OK
+        deactivate Ctrl
+    else Đổi mật khẩu (POST /api/customer-portal/change-password)
+        UI -> Ctrl: POST /api/customer-portal/change-password
+        activate Ctrl
+        Ctrl -> Svc: changeMyPassword(username, currentPassword, newPassword)
+        activate Svc
+        Svc -> Enc: matches(currentPassword, user.password)
+        Svc -> Enc: encode(newPassword)
+        Svc -> UserRepo: save(user)
+        Svc --> Ctrl: void
+        deactivate Svc
+        Ctrl --> UI: 200 OK
+        deactivate Ctrl
+    end
+    UI --> Customer: Thông báo cập nhật thành công
+    deactivate UI
+end
+@enduml

@@ -1,0 +1,89 @@
+@startuml
+title 15 - Sequence Diagram: Thông báo hệ thống & Gửi Email (NotificationController & EmailController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Người dùng / Admin" as Actor
+boundary "Notification Bell / Admin UI" as UI
+control "NotificationController" as NotifCtrl
+control "NotificationService" as NotifSvc
+control "NotificationEventPublisher" as Pub
+entity "NotificationRepository" as NotifRepo
+control "EmailController" as EmailCtrl
+control "EmailService" as EmailSvc
+database "MySQL DB" as DB
+participant "SMTP Server" as SMTP
+
+autonumber
+
+alt Xem & Đánh dấu đã đọc thông báo
+    Actor -> UI: Mở chuông thông báo
+    activate UI
+    UI -> NotifCtrl: GET /api/notifications\n& GET /api/notifications/unread-count
+    activate NotifCtrl
+    NotifCtrl -> NotifSvc: getMyNotifications(...) / getUnreadCount(...)
+    activate NotifSvc
+    NotifSvc -> NotifRepo: findByRecipient... / countUnread
+    activate NotifRepo
+    NotifRepo -> DB: SELECT * FROM notifications
+    DB --> NotifRepo: Page<Notification>
+    NotifRepo --> NotifSvc: Page<Notification>
+    deactivate NotifRepo
+    NotifSvc --> NotifCtrl: Page<NotificationResponse>
+    deactivate NotifSvc
+    NotifCtrl --> UI: 200 OK
+    deactivate NotifCtrl
+
+    opt Đánh dấu đã đọc (PATCH /api/notifications/{id}/read)
+        UI -> NotifCtrl: PATCH /api/notifications/{id}/read
+        activate NotifCtrl
+        NotifCtrl -> NotifSvc: markAsRead(id, username)
+        NotifSvc -> NotifRepo: save(notification[isRead=true])
+        NotifCtrl --> UI: 200 OK
+        deactivate NotifCtrl
+    end
+    UI --> Actor: Cập nhật danh sách & số chưa đọc
+    deactivate UI
+
+else Admin phát thông báo Broadcast / Gửi đích danh
+    Actor -> UI: Soạn thông báo & nhấn Gửi
+    activate UI
+    UI -> NotifCtrl: POST /api/notifications/broadcast\n(hoặc /send)
+    activate NotifCtrl
+    NotifCtrl -> NotifSvc: broadcastSystemNotification(request)\n/ sendCustomNotification(request)
+    activate NotifSvc
+    NotifSvc -> NotifRepo: saveAll(notifications)
+    activate NotifRepo
+    NotifRepo -> DB: INSERT INTO notifications
+    DB --> NotifRepo: savedList
+    NotifRepo --> NotifSvc: List<Notification>
+    deactivate NotifRepo
+    NotifSvc -> Pub: publishEvent(notificationEvent)
+    NotifSvc --> NotifCtrl: accepted
+    deactivate NotifSvc
+    NotifCtrl --> UI: 202 Accepted
+    deactivate NotifCtrl
+    UI --> Actor: Thông báo đang được phát
+    deactivate UI
+
+else Gửi Email (EmailController / Reservation)
+    Actor -> UI: Kích hoạt gửi email xác nhận / test
+    activate UI
+    UI -> EmailCtrl: POST /api/email/test\n(hoặc /test-reservation-html)
+    activate EmailCtrl
+    EmailCtrl -> EmailSvc: sendSimpleEmail / sendReservationConfirmationEmail
+    activate EmailSvc
+    EmailSvc -> SMTP: JavaMailSender.send(MimeMessage)
+    activate SMTP
+    SMTP --> EmailSvc: Sent OK
+    deactivate SMTP
+    EmailSvc --> EmailCtrl: void
+    deactivate EmailSvc
+    EmailCtrl --> UI: 200 OK
+    deactivate EmailCtrl
+    UI --> Actor: Gửi email thành công
+    deactivate UI
+end
+@enduml

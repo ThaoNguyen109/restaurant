@@ -1,0 +1,794 @@
+/* ==========================================================================
+   ADMIN ANALYTICS & REPORTS PAGE
+   Đồng bộ 100% thiết kế với trang Quản lý Đặt bàn (ReservationsPage):
+   - Nền trắng sạch, viền #e2e8f0, bo góc 10px, khoảng cách thoáng
+   - Font chữ & kích thước đồng nhất (#0f172a, #64748b)
+   - Không viền màu thừa, không đè chữ
+   ========================================================================== */
+
+.reports-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-sans);
+  color: var(--lotus-text);
+}
+
+/* ── Topbar Actions ────────────────────────────────────────────── */
+.rep-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.rep-btn-secondary {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--lotus-border-strong);
+  background: var(--lotus-surface);
+  color: var(--lotus-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.rep-btn-secondary:hover {
+  background: var(--lotus-surface-muted);
+  border-color: var(--lotus-primary);
+}
+
+.rep-btn-excel {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--lotus-primary);
+  background: var(--lotus-surface);
+  color: var(--lotus-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.rep-btn-excel:hover {
+  background: var(--lotus-primary-light);
+}
+
+.rep-btn-primary {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--lotus-primary);
+  background: var(--lotus-primary);
+  color: #FFFFFF;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.rep-btn-primary:hover {
+  background: var(--lotus-primary-hover);
+  border-color: var(--lotus-primary-hover);
+}
+
+/* ── 1. 5 Metric Cards ─────────────────────────────────────────── */
+.rep-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.rep-metric-card {
+  background: var(--lotus-surface);
+  border: 1px solid var(--lotus-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.rep-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--lotus-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.rep-metric-card.highlight {
+  border-color: var(--lotus-border);
+  border-top: 3px solid var(--lotus-primary);
+  background: linear-gradient(180deg, var(--lotus-primary-light) 0%, #FFFFFF 45%);
+}
+
+.rep-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rep-metric-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--lotus-text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.rep-metric-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.rep-metric-pill.neutral { background: var(--lotus-surface-muted); color: var(--lotus-text-secondary); }
+.rep-metric-pill.up      { background: var(--lotus-success-bg); color: var(--lotus-success); }
+.rep-metric-pill.down    { background: var(--lotus-error-bg); color: var(--lotus-error); }
+.rep-metric-pill.info    { background: var(--lotus-primary-light); color: var(--lotus-primary); }
+.rep-metric-pill.warn    { background: var(--lotus-warning-bg); color: #A67121; }
+
+.rep-metric-value {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--lotus-text);
+  line-height: 1.2;
+  margin-top: 2px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rep-metric-sub {
+  font-size: var(--text-xs);
+  color: var(--lotus-text-muted);
+  line-height: 1.35;
+}
+
+/* ── 2. Filter Card ────────────────────────────────────────────── */
+.rep-filter-card {
+  background: var(--lotus-surface);
+  border: 1px solid var(--lotus-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.rep-filter-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rep-filter-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--lotus-text-secondary);
+  margin-right: 4px;
+}
+
+.rep-chip {
+  height: var(--control-h-sm);
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--lotus-border);
+  background: var(--lotus-surface);
+  color: var(--lotus-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.rep-chip:hover {
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-text);
+}
+
+.rep-chip.active {
+  background: var(--lotus-primary);
+  border-color: var(--lotus-primary);
+  color: #FFFFFF;
+}
+
+.rep-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rep-date-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.rep-date-range input[type="date"] {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.78rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.rep-period-badge {
+  font-size: 0.78rem;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+/* ── 3. Content Grid & Cards ───────────────────────────────────── */
+.rep-grid-main {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 16px;
+}
+
+.rep-grid-secondary {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+}
+
+.rep-grid-secondary > .rep-card > .rep-line-chart-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.rep-grid-secondary > .rep-card > .rep-donut-wrap {
+  flex: 1;
+  align-content: center;
+}
+
+.rep-card {
+  background: var(--lotus-surface);
+  border: 1px solid var(--lotus-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rep-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rep-card-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--lotus-text);
+}
+
+.rep-card-sub {
+  margin: 3px 0 0;
+  font-size: var(--text-xs);
+  color: var(--lotus-text-secondary);
+}
+
+.rep-seg-tabs {
+  display: inline-flex;
+  background: var(--lotus-surface-muted);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  gap: 2px;
+}
+
+.rep-seg-tab {
+  border: none;
+  background: transparent;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--lotus-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.rep-seg-tab.active {
+  background: var(--lotus-surface);
+  color: var(--lotus-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.rep-chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rep-select {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rep-select:focus {
+  outline: none;
+  border-color: #0f172a;
+}
+
+.rep-seg-tab:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Revenue Line Chart (SVG responsive, 31 ngày nằm gọn 100%) ── */
+.rep-line-chart-box {
+  width: 100%;
+  overflow: hidden;
+}
+
+.rep-line-svg {
+  width: 100%;
+  height: 225px;
+  display: block;
+}
+
+.rep-axis-text {
+  font-size: 11px;
+  fill: #64748b;
+  font-weight: 500;
+  user-select: none;
+}
+
+.rep-bar-col {
+  flex: 1;
+  min-width: 32px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rep-bar-track {
+  width: 100%;
+  max-width: 34px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rep-bar-fill {
+  width: 100%;
+  background: var(--lotus-primary);
+  border-radius: 5px 5px 2px 2px;
+  min-height: 3px;
+  position: relative;
+  cursor: pointer;
+  transition: height 0.25s ease, background-color var(--transition-fast);
+}
+
+.rep-bar-fill:hover {
+  background: var(--lotus-accent);
+}
+
+.rep-bar-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 20;
+}
+
+.rep-bar-fill:hover .rep-bar-tooltip {
+  opacity: 1;
+}
+
+.rep-bar-label {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Payment Donut ─────────────────────────────────────────────── */
+.rep-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.rep-donut-svg-box {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.rep-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.rep-donut-center span {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.rep-donut-center strong {
+  font-size: 0.88rem;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.rep-donut-tooltip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: max-content;
+  max-width: 220px;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.16);
+  color: #475569;
+  font-size: 0.76rem;
+  pointer-events: none;
+}
+
+.rep-donut-tooltip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.rep-donut-tooltip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rep-donut-tooltip-detail {
+  white-space: nowrap;
+}
+
+.rep-pay-list {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rep-pay-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rep-pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  gap: 8px;
+}
+
+.rep-pay-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.rep-pay-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rep-pay-amount {
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.rep-progress-track {
+  height: 6px;
+  background: #f1f5f9;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.rep-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+}
+
+/* ── Top Dishes Table (khớp bảng ReservationsPage) ─────────────── */
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rep-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rep-table td {
+  padding: 10px;
+  font-size: 0.84rem;
+  color: #0f172a;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.rep-table th:nth-child(3),
+.rep-table td:nth-child(3) {
+  text-align: center;
+}
+
+.rep-table tr:hover td {
+  background: #f8fafc;
+}
+
+.rep-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.rep-rank.top-1 { background: #fdf2f5; color: #be185d; }
+.rep-rank.top-2 { background: #ecfdf5; color: #166534; }
+.rep-rank.top-3 { background: #eff6ff; color: #1e40af; }
+
+/* ── Peak Hours Vertical Bar Chart ─────────────────────────────── */
+.rep-peak-banner {
+  background: #fdf2f5;
+  border: 1px solid #fbcfe8;
+  color: #9d174d;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.rep-vbar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 210px;
+  padding: 22px 4px 4px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rep-vbar-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rep-vbar-track {
+  width: 100%;
+  max-width: 26px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rep-vbar-fill {
+  width: 100%;
+  background: #2a4736;
+  border-radius: 4px 4px 2px 2px;
+  min-height: 3px;
+  position: relative;
+  cursor: pointer;
+  transition: height 0.25s ease, background-color 0.15s ease;
+}
+
+.rep-vbar-fill.is-peak {
+  background: #d86888;
+}
+
+.rep-vbar-fill:hover {
+  opacity: 0.88;
+}
+
+.rep-vbar-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 20;
+}
+
+.rep-vbar-fill:hover .rep-vbar-tooltip {
+  opacity: 1;
+}
+
+.rep-vbar-val {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1;
+  min-height: 11px;
+}
+
+.rep-vbar-label {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Row 3/4: Balanced 2-Column Insights ───────────────────────── */
+.rep-empty {
+  text-align: center;
+  padding: 32px 12px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.rep-print-header {
+  display: none;
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .rep-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rep-grid-main,
+  .rep-grid-secondary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .rep-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .rep-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Print / Export PDF ────────────────────────────────────────── */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .admin-layout__sidebar,
+  .admin-layout__topbar,
+  .rep-topbar-actions,
+  .rep-filter-card,
+  .rep-seg-tabs {
+    display: none !important;
+  }
+  .admin-layout__main {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+  .rep-print-header {
+    display: block !important;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .rep-print-header h2 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    color: #0f172a;
+  }
+  .rep-print-header p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #475569;
+  }
+  .rep-card,
+  .rep-metric-card {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+}

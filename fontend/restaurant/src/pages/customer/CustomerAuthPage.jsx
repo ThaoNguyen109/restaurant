@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import CustomerNavbar from '../../components/customer/CustomerNavbar'
 import { loginUser, registerCustomer } from '../../services/authService'
 import { saveAuthSession, isCustomerLoggedIn } from '../../utils/auth'
+import '../../styles/pages/customer/customer-theme.css'
 import '../../styles/pages/customer/CustomerPortal.css'
 
 export default function CustomerAuthPage() {
@@ -130,7 +131,9 @@ export default function CustomerAuthPage() {
   }
 
   return (
-    <div className="cp-portal-page cp-portal-page--fixed-nav">
+    <div className="cp-portal-page cp-portal-page--fixed-nav sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
       <CustomerNavbar />
 
       <main className="cp-auth-main">

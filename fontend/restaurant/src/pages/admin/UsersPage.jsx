@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/admin/AdminLayout'
 import AdminFilterCard from '../../components/admin/AdminFilterCard'
+import StatCard, { StatGrid } from '../../components/admin/StatCard'
 import '../../styles/pages/admin/AdminPages.css'
 import '../../styles/pages/admin/UsersPage.css'
 import {
@@ -23,7 +25,6 @@ const ROLES = [
   { value: 'CASHIER', label: 'Thu ngân (Cashier)' },
   { value: 'RECEPTIONIST', label: 'Lễ tân (Receptionist)' },
   { value: 'STAFF', label: 'Nhân viên (Staff)' },
-  { value: 'CUSTOMER', label: 'Khách hàng (Customer)' },
 ]
 
 const ROLE_CONFIG = {
@@ -55,7 +56,11 @@ const INITIAL_FORM = {
 
 export default function UsersPage() {
   const currentUsername = (localStorage.getItem('username') || '').toLowerCase()
+  const [searchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')?.toUpperCase()
+  const initialTab = tabParam === 'CUSTOMER' ? 'CUSTOMER' : 'STAFF'
 
+  const [activeTab, setActiveTab] = useState(initialTab) // 'STAFF' | 'CUSTOMER'
   const [users, setUsers] = useState([])
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -63,6 +68,16 @@ export default function UsersPage() {
   const [selectedRole, setSelectedRole] = useState('ALL')
   const [selectedStatus, setSelectedStatus] = useState('ALL')
   const [page, setPage] = useState(0)
+
+  useEffect(() => {
+    const nextTab = searchParams.get('tab')?.toUpperCase()
+    if (nextTab === 'STAFF' || nextTab === 'CUSTOMER') {
+      setActiveTab(nextTab)
+      setSelectedRole('ALL')
+      setSelectedStatus('ALL')
+      setPage(0)
+    }
+  }, [searchParams])
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
@@ -100,12 +115,12 @@ export default function UsersPage() {
   // Load stats
   const fetchStats = useCallback(async () => {
     try {
-      const data = await getUserStats()
+      const data = await getUserStats(activeTab)
       setStats(data)
     } catch (err) {
       console.error('Lỗi tải thống kê user:', err)
     }
-  }, [])
+  }, [activeTab])
 
   // Load user list
   const fetchUsers = useCallback(async () => {
@@ -113,8 +128,9 @@ export default function UsersPage() {
       setLoading(true)
       const data = await getUsers({
         keyword: searchTerm,
-        role: selectedRole === 'ALL' ? '' : selectedRole,
+        role: activeTab === 'CUSTOMER' ? '' : selectedRole === 'ALL' ? '' : selectedRole,
         status: selectedStatus === 'ALL' ? '' : selectedStatus,
+        group: activeTab,
         page,
         size: 10,
       })
@@ -126,7 +142,7 @@ export default function UsersPage() {
     } finally {
       setLoading(false)
     }
-  }, [searchTerm, selectedRole, selectedStatus, page, showToast])
+  }, [activeTab, searchTerm, selectedRole, selectedStatus, page, showToast])
 
   useEffect(() => {
     fetchStats()
@@ -146,7 +162,10 @@ export default function UsersPage() {
 
   // Open Add modal
   const handleOpenAdd = () => {
-    setFormData(INITIAL_FORM)
+    setFormData({
+      ...INITIAL_FORM,
+      role: activeTab === 'CUSTOMER' ? 'CUSTOMER' : 'STAFF',
+    })
     setFormError('')
     setShowAddModal(true)
   }
@@ -321,9 +340,13 @@ export default function UsersPage() {
 
   return (
     <AdminLayout
-      title="Quản lý tài khoản"
-      subtitle="Quản trị người dùng & phân quyền hệ thống"
-      actions={null}
+      title={activeTab === 'STAFF' ? 'Tài khoản nhân sự' : 'Tài khoản khách hàng'}
+      subtitle="Quản trị tài khoản nhân sự & phân quyền cửa hàng"
+      actions={
+        <button type="button" className="primary-btn" onClick={handleOpenAdd}>
+          + Thêm tài khoản mới
+        </button>
+      }
     >
       <div className="users-page-container">
         {/* ── TOAST ALERT ── */}
@@ -334,104 +357,91 @@ export default function UsersPage() {
           </div>
         )}
 
-        {/* ── STATS OVERVIEW ── */}
-        <div className="users-stats-grid">
-          <div
-            className="users-stat-card"
-            style={{ cursor: 'pointer' }}
+        {/* ── STATS OVERVIEW (4 Independent Lotus Cards) ─────────── */}
+        <StatGrid columns={4}>
+          <StatCard
+            title="Tổng tài khoản"
+            value={stats?.totalUsers || 0}
+            description={activeTab === 'STAFF' ? 'Tài khoản nhân sự cửa hàng' : 'Tài khoản khách hàng thành viên'}
+            variant="green"
+            tooltip="Bấm để xem tất cả tài khoản"
+            active={selectedStatus === 'ALL'}
             onClick={() => {
               setSelectedStatus('ALL')
               setPage(0)
             }}
-            title="Bấm để xem tất cả tài khoản"
-          >
-            <div className="users-stat-info">
-              <span className="users-stat-label">Tổng tài khoản</span>
-              <span className="users-stat-value">{stats?.totalUsers || 0}</span>
-              <span className="users-stat-sub">Người dùng toàn hệ thống</span>
-            </div>
-            <div className="users-stat-icon-wrap primary">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
-            </div>
-          </div>
+            }
+          />
 
-          <div
-            className="users-stat-card"
-            style={{ cursor: 'pointer' }}
+          <StatCard
+            title="Đang hoạt động"
+            value={stats?.activeUsers || 0}
+            description="Có thể đăng nhập hệ thống"
+            variant="green"
+            tooltip="Bấm để lọc tài khoản đang hoạt động"
+            active={selectedStatus === 'ACTIVE'}
             onClick={() => {
               setSelectedStatus(selectedStatus === 'ACTIVE' ? 'ALL' : 'ACTIVE')
               setPage(0)
             }}
-            title="Bấm để lọc tài khoản đang hoạt động"
-          >
-            <div className="users-stat-info">
-              <span className="users-stat-label">Đang hoạt động</span>
-              <span className="users-stat-value" style={{ color: '#059669' }}>
-                {stats?.activeUsers || 0}
-              </span>
-              <span className="users-stat-sub">Có thể đăng nhập hệ thống</span>
-            </div>
-            <div className="users-stat-icon-wrap success">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                <polyline points="22 4 12 14.01 9 11.01"/>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-            </div>
-          </div>
+            }
+          />
 
-          <div
-            className="users-stat-card"
-            style={{ cursor: 'pointer' }}
+          <StatCard
+            title="Tạm ngưng / Bị khóa"
+            value={(stats?.inactiveUsers || 0) + (stats?.lockedUsers || 0)}
+            description={`${stats?.lockedUsers || 0} bị khóa, ${stats?.inactiveUsers || 0} tạm ngưng`}
+            variant="warning"
+            tooltip="Bấm để lọc tài khoản tạm ngưng hoặc bị khóa"
+            active={selectedStatus === 'LOCKED' || selectedStatus === 'INACTIVE'}
             onClick={() => {
               setSelectedStatus(selectedStatus === 'LOCKED' || selectedStatus === 'INACTIVE' ? 'ALL' : 'LOCKED')
               setPage(0)
             }}
-            title="Bấm để lọc tài khoản tạm ngưng hoặc bị khóa"
-          >
-            <div className="users-stat-info">
-              <span className="users-stat-label">Tạm ngưng / Bị khóa</span>
-              <span className="users-stat-value" style={{ color: '#dc2626' }}>
-                {(stats?.inactiveUsers || 0) + (stats?.lockedUsers || 0)}
-              </span>
-              <span className="users-stat-sub">
-                {stats?.lockedUsers || 0} bị khóa, {stats?.inactiveUsers || 0} tạm ngưng
-              </span>
-            </div>
-            <div className="users-stat-icon-wrap warning">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
-            </div>
-          </div>
+            }
+          />
 
-          <div className="users-stat-card">
-            <div className="users-stat-info">
-              <span className="users-stat-label">Phân quyền vai trò</span>
-              <span className="users-stat-value" style={{ fontSize: '1.15rem', color: '#7c3aed' }}>
-                {stats?.countByRole?.ADMIN || 0} Admin • {stats?.countByRole?.MANAGER || 0} Quản lý
-              </span>
-              <span className="users-stat-sub">
-                {(stats?.countByRole?.CHEF || 0) +
-                  (stats?.countByRole?.WAITER || 0) +
-                  (stats?.countByRole?.CASHIER || 0) +
-                  (stats?.countByRole?.RECEPTIONIST || 0) +
-                  (stats?.countByRole?.STAFF || 0)}{' '}
-                Nhân viên vận hành
-              </span>
-            </div>
-            <div className="users-stat-icon-wrap purple">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <StatCard
+            title={activeTab === 'STAFF' ? 'Phân quyền vai trò' : 'Nhóm tài khoản'}
+            value={
+              activeTab === 'STAFF'
+                ? `${stats?.countByRole?.ADMIN || 0} Admin • ${stats?.countByRole?.MANAGER || 0} QL`
+                : `${stats?.countByRole?.CUSTOMER || 0} Khách hàng`
+            }
+            description={
+              activeTab === 'STAFF'
+                ? `${(stats?.countByRole?.CHEF || 0) +
+                    (stats?.countByRole?.WAITER || 0) +
+                    (stats?.countByRole?.CASHIER || 0) +
+                    (stats?.countByRole?.RECEPTIONIST || 0) +
+                    (stats?.countByRole?.STAFF || 0)} Nhân viên vận hành`
+                : 'Tài khoản cổng khách hàng'
+            }
+            variant="blue"
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
-            </div>
-          </div>
-        </div>
+            }
+          />
+        </StatGrid>
 
         {/* ── UNIFIED FILTER CARD ── */}
         <AdminFilterCard
@@ -445,26 +455,30 @@ export default function UsersPage() {
           hasActiveFilters={Boolean(searchTerm || selectedRole !== 'ALL' || selectedStatus !== 'ALL')}
           totalResults={totalElements}
           filters={[
-            {
-              id: 'role',
-              label: 'Vai trò',
-              value: selectedRole,
-              onChange: (val) => {
-                setSelectedRole(val)
-                setPage(0)
-              },
-              defaultValue: 'ALL',
-              options: [
-                { value: 'ALL', label: 'Tất cả vai trò', count: stats?.totalUsers },
-                { value: 'ADMIN', label: 'Quản trị viên', count: stats?.countByRole?.ADMIN || 0 },
-                { value: 'MANAGER', label: 'Quản lý', count: stats?.countByRole?.MANAGER || 0 },
-                { value: 'CHEF', label: 'Đầu bếp', count: stats?.countByRole?.CHEF || 0 },
-                { value: 'WAITER', label: 'Phục vụ', count: stats?.countByRole?.WAITER || 0 },
-                { value: 'CASHIER', label: 'Thu ngân', count: stats?.countByRole?.CASHIER || 0 },
-                { value: 'RECEPTIONIST', label: 'Lễ tân', count: stats?.countByRole?.RECEPTIONIST || 0 },
-                { value: 'STAFF', label: 'Nhân viên', count: stats?.countByRole?.STAFF || 0 },
-              ],
-            },
+            ...(activeTab === 'STAFF'
+              ? [
+                  {
+                    id: 'role',
+                    label: 'Vai trò',
+                    value: selectedRole,
+                    onChange: (val) => {
+                      setSelectedRole(val)
+                      setPage(0)
+                    },
+                    defaultValue: 'ALL',
+                    options: [
+                      { value: 'ALL', label: 'Tất cả vai trò', count: stats?.totalUsers },
+                      { value: 'ADMIN', label: 'Quản trị viên', count: stats?.countByRole?.ADMIN || 0 },
+                      { value: 'MANAGER', label: 'Quản lý', count: stats?.countByRole?.MANAGER || 0 },
+                      { value: 'CHEF', label: 'Đầu bếp', count: stats?.countByRole?.CHEF || 0 },
+                      { value: 'WAITER', label: 'Phục vụ', count: stats?.countByRole?.WAITER || 0 },
+                      { value: 'CASHIER', label: 'Thu ngân', count: stats?.countByRole?.CASHIER || 0 },
+                      { value: 'RECEPTIONIST', label: 'Lễ tân', count: stats?.countByRole?.RECEPTIONIST || 0 },
+                      { value: 'STAFF', label: 'Nhân viên', count: stats?.countByRole?.STAFF || 0 },
+                    ],
+                  },
+                ]
+              : []),
             {
               id: 'status',
               label: 'Trạng thái',
@@ -482,11 +496,6 @@ export default function UsersPage() {
               ],
             },
           ]}
-          extraRight={
-            <button className="primary-btn" onClick={handleOpenAdd} style={{ height: 38 }}>
-              + Thêm tài khoản mới
-            </button>
-          }
         />
 
         {/* ── USERS TABLE ── */}
@@ -777,6 +786,7 @@ export default function UsersPage() {
                         <option value="RECEPTIONIST">Lễ tân (Receptionist)</option>
                         <option value="MANAGER">Quản lý (Manager)</option>
                         <option value="ADMIN">Quản trị viên (Admin)</option>
+                        <option value="CUSTOMER">Khách hàng (Customer)</option>
                       </select>
                     </div>
 
@@ -898,6 +908,7 @@ export default function UsersPage() {
                         <option value="RECEPTIONIST">Lễ tân (Receptionist)</option>
                         <option value="MANAGER">Quản lý (Manager)</option>
                         <option value="ADMIN">Quản trị viên (Admin)</option>
+                        <option value="CUSTOMER">Khách hàng (Customer)</option>
                       </select>
                     </div>
 

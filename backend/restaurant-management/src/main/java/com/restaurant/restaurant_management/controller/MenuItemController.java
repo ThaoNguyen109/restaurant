@@ -1,7 +1,9 @@
 package com.restaurant.restaurant_management.controller;
 
+import com.restaurant.restaurant_management.dto.GenerateDescriptionRequest;
 import com.restaurant.restaurant_management.dto.MenuItemRequest;
 import com.restaurant.restaurant_management.dto.MenuItemResponse;
+import com.restaurant.restaurant_management.service.GeminiService;
 import com.restaurant.restaurant_management.service.MenuItemService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.util.Map;
 public class MenuItemController {
 
     private final MenuItemService menuItemService;
+    private final GeminiService geminiService;
 
     // 1. Lấy danh sách món ăn (hỗ trợ lọc categoryId, search tên/mô tả, lọc status)
     @GetMapping
@@ -75,5 +78,16 @@ public class MenuItemController {
     public ResponseEntity<Void> deleteMenuItem(@PathVariable Long id) {
         menuItemService.deleteMenuItem(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // 7. AI tự động viết mô tả món ăn cho Admin
+    @PostMapping("/generate-description")
+    public ResponseEntity<Map<String, Object>> generateDescription(
+            @Valid @RequestBody GenerateDescriptionRequest request) {
+        return ResponseEntity.ok(geminiService.generateMenuItemDescription(
+                request.getName(),
+                request.getMainIngredients(),
+                request.getCategoryName()
+        ));
     }
 }

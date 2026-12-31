@@ -68,7 +68,11 @@ public class SecurityConfig {
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/email/**").permitAll()
                 .requestMatchers("/api/payment/**").permitAll()
-                .requestMatchers("/api/chat", "/api/chat/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/chat/stats").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/chat/cache/evict").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/chat", "/api/chat/handoff", "/api/chat/voice-order", "/api/chat/upsell").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/settings").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/settings").hasAnyRole("ADMIN", "MANAGER")
 
                 // Khách hàng xem menu, category, combo (chỉ GET)
                 .requestMatchers(HttpMethod.GET,

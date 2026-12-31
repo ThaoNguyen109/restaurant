@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom'
 import '../../styles/pages/customer/CustomerOrderPage.css'
 import { getAllCategories } from '../../services/categoryService'
@@ -10,8 +10,11 @@ import { createCustomerOrder, getCustomerActiveOrders } from '../../services/ord
 import { getImageFullUrl } from '../../services/apiClient'
 import { getCustomerId } from '../../utils/auth'
 import { subscribeWebSocket } from '../../services/websocketService'
+import { parseVoiceOrder, getCartUpsell } from '../../services/chatService'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 import { LotusLogo } from './CustomerPage'
+import '../../styles/pages/customer/customer-theme.css'
+import '../../styles/pages/customer/CustomerOrderPage.css'
 
 /* ── Format tiền VNĐ ── */
 const fmt = (n) => (!n ? '0' : Number(n).toLocaleString('vi-VN'))
@@ -259,6 +262,18 @@ export default function CustomerOrderPage() {
     setTimeout(() => setToast(null), 3500)
   }
 
+  // 9. Gọi món bằng Giọng nói (Voice-to-Order)
+  const [showVoicePanel, setShowVoicePanel] = useState(false)
+  const [isListening, setIsListening] = useState(false)
+  const [voiceTranscript, setVoiceTranscript] = useState('')
+  const [voiceParsing, setVoiceParsing] = useState(false)
+  const recognitionRef = useRef(null)
+
+  // 10. AI Gợi ý món ăn kèm (Smart Upsell trong Giỏ hàng)
+  const [upsellSuggestions, setUpsellSuggestions] = useState([])
+  const [upsellLoading, setUpsellLoading] = useState(false)
+  const lastUpsellKeyRef = useRef('')
+
   // ── Khởi tạo & nạp giỏ hàng từ LocalStorage ───────────────────────
   useEffect(() => {
     if (tableId) {
@@ -425,6 +440,146 @@ export default function CustomerOrderPage() {
       prev.map((i) => (i.key === key ? { ...i, note } : i))
     )
   }
+
+  // ── Gọi món bằng giọng nói (Voice-to-Order) ─────────────────────
+  const handleParseVoiceOrder = useCallback(async (textOverride) => {
+    const text = (textOverride ?? voiceTranscript).trim()
+    if (!text) {
+      showToast('Quý khách vui lòng nói hoặc nhập món muốn gọi!', 'error')
+      return
+    }
+    setVoiceParsing(true)
+    try {
+      const res = await parseVoiceOrder(text)
+      const parsedItems = Array.isArray(res.items) ? res.items : []
+      if (parsedItems.length === 0) {
+        showToast(res.summary || 'Chưa nhận diện được món phù hợp trong thực đơn', 'error')
+        return
+      }
+      setCart((prev) => {
+        const next = [...prev]
+        for (const p of parsedItems) {
+          const isCombo = p.itemType === 'COMBO'
+          const key = isCombo ? `combo_${p.id}` : `menu_${p.id}`
+          const qty = Math.max(1, Number(p.quantity) || 1)
+          const idx = next.findIndex((i) => i.key === key)
+          if (idx >= 0) {
+            next[idx] = {
+              ...next[idx],
+              quantity: next[idx].quantity + qty,
+              note: p.note ? (next[idx].note ? `${next[idx].note}, ${p.note}` : p.note) : next[idx].note,
+            }
+          } else {
+            next.push({
+              key,
+              itemType: isCombo ? 'COMBO' : 'MENU_ITEM',
+              id: p.id,
+              name: p.name,
+              price: p.price,
+              image: p.image,
+              quantity: qty,
+              note: p.note || '',
+            })
+          }
+        }
+        return next
+      })
+      const namesPreview = parsedItems.map((i) => `${i.quantity}× ${i.name}`).join(', ')
+      showToast(`Đã thêm vào giỏ: ${namesPreview}`, 'success')
+      setVoiceTranscript('')
+      setShowVoicePanel(false)
+    } catch (err) {
+      showToast(err.message || 'Lỗi xử lý gọi món bằng giọng nói', 'error')
+    } finally {
+      setVoiceParsing(false)
+    }
+  }, [voiceTranscript])
+
+  const handleToggleVoiceListening = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setShowVoicePanel(true)
+      showToast('Trình duyệt chưa hỗ trợ thu âm trực tiếp, quý khách có thể gõ câu gọi món vào ô bên dưới!', 'error')
+      return
+    }
+
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop()
+      setIsListening(false)
+      return
+    }
+
+    setShowVoicePanel(true)
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'vi-VN'
+    recognition.interimResults = true
+    recognition.maxAlternatives = 1
+
+    let finalTranscript = ''
+    recognition.onstart = () => setIsListening(true)
+    recognition.onresult = (event) => {
+      let interim = ''
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript
+        if (event.results[i].isFinal) {
+          finalTranscript += t + ' '
+        } else {
+          interim += t
+        }
+      }
+      const combined = (finalTranscript || interim).trim()
+      if (combined) setVoiceTranscript(combined)
+    }
+    recognition.onerror = () => {
+      setIsListening(false)
+      showToast('Không thu được âm thanh rõ, quý khách thử lại hoặc gõ nhanh nhé!', 'error')
+    }
+    recognition.onend = () => {
+      setIsListening(false)
+      const finalClean = finalTranscript.trim()
+      if (finalClean) {
+        setVoiceTranscript(finalClean)
+        handleParseVoiceOrder(finalClean)
+      }
+    }
+
+    recognitionRef.current = recognition
+    recognition.start()
+  }
+
+  // ── AI Smart Upsell khi mở giỏ hàng ─────────────────────────────
+  const cartItemsKey = useMemo(() => cart.map((i) => i.key).sort().join(','), [cart])
+
+  useEffect(() => {
+    if (!showCartDrawer || cart.length === 0) {
+      if (cart.length === 0) {
+        setUpsellSuggestions([])
+        lastUpsellKeyRef.current = ''
+      }
+      return
+    }
+    if (lastUpsellKeyRef.current === cartItemsKey) return
+
+    let cancelled = false
+    setUpsellLoading(true)
+    getCartUpsell(cart)
+      .then((res) => {
+        if (!cancelled) {
+          setUpsellSuggestions(Array.isArray(res.suggestions) ? res.suggestions : [])
+          lastUpsellKeyRef.current = cartItemsKey
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setUpsellSuggestions([])
+      })
+      .finally(() => {
+        if (!cancelled) setUpsellLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [showCartDrawer, cartItemsKey, cart])
 
   // ── Tính tổng giỏ hàng ───────────────────────────────────────────
   const cartStats = useMemo(() => {
@@ -622,7 +777,9 @@ export default function CustomerOrderPage() {
   // ─────────────────────────────────────────────────────────────────
   if (!tableId) {
     return (
-      <div className="cop-wrapper">
+      <div className="cop-wrapper sv-theme">
+        <div className="sv-ambient-bg" />
+        <div className="sv-gold-pattern" />
         <header className="cop-header">
           <div className="cop-header-brand">
             <LotusLogo size={32} />
@@ -677,7 +834,9 @@ export default function CustomerOrderPage() {
   // RENDER: Giao diện gọi món tại bàn
   // ─────────────────────────────────────────────────────────────────
   return (
-    <div className="cop-wrapper">
+    <div className="cop-wrapper sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
       {/* Toast Notification */}
       {toast && (
         <div className={`cop-toast cop-toast-${toast.type}`}>
@@ -724,21 +883,100 @@ export default function CustomerOrderPage() {
         {/* Thanh tìm kiếm & Danh mục dính liền đầu trang khi lướt */}
         {activeTab === 'menu' && (
           <div className="cop-sticky-filter-bar">
-            {/* Search Box */}
-            <div className="cop-search-bar">
-              <svg className="cop-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-              <input
-                type="text"
-                placeholder="Tìm món ngon, nguyên liệu..."
-                value={searchKw}
-                onChange={(e) => setSearchKw(e.target.value)}
-              />
-              {searchKw && (
-                <button className="cop-search-clear" onClick={() => setSearchKw('')}>&times;</button>
-              )}
+            {/* Search Box + Voice Order Mic */}
+            <div className="cop-search-row">
+              <div className="cop-search-bar">
+                <svg className="cop-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Tìm món ngon, nguyên liệu..."
+                  value={searchKw}
+                  onChange={(e) => setSearchKw(e.target.value)}
+                />
+                {searchKw && (
+                  <button className="cop-search-clear" onClick={() => setSearchKw('')}>&times;</button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className={`cop-voice-icon-btn ${isListening ? 'listening' : ''} ${showVoicePanel ? 'active' : ''}`}
+                onClick={() => {
+                  if (showVoicePanel) {
+                    if (isListening && recognitionRef.current) {
+                      recognitionRef.current.stop()
+                      setIsListening(false)
+                    }
+                    setShowVoicePanel(false)
+                  } else {
+                    setShowVoicePanel(true)
+                  }
+                }}
+                title="Gọi món bằng giọng nói AI"
+                aria-label="Gọi món bằng giọng nói AI"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+              </button>
             </div>
+
+            {/* Thanh gọi món bằng giọng nói siêu gọn 1 dòng (không che thực đơn) */}
+            {showVoicePanel && (
+              <div className="cop-voice-slim-bar">
+                <button
+                  type="button"
+                  className={`cop-voice-slim-mic ${isListening ? 'listening' : ''}`}
+                  onClick={handleToggleVoiceListening}
+                  disabled={voiceParsing}
+                  title={isListening ? 'Bấm để dừng nghe' : 'Bấm để nói'}
+                >
+                  {isListening ? '⏹' : '🎙️'}
+                </button>
+                <input
+                  type="text"
+                  className="cop-voice-slim-input"
+                  placeholder={isListening ? 'Đang nghe... hãy nói tên món & số lượng' : 'Nói hoặc gõ: "2 lẩu thái ít cay, 3 trà đào"'}
+                  value={voiceTranscript}
+                  onChange={(e) => setVoiceTranscript(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleParseVoiceOrder()
+                    }
+                  }}
+                  disabled={voiceParsing}
+                />
+                <button
+                  type="button"
+                  className="cop-voice-slim-send"
+                  onClick={() => handleParseVoiceOrder()}
+                  disabled={voiceParsing || !voiceTranscript.trim()}
+                  title="Thêm vào giỏ"
+                >
+                  {voiceParsing ? '⏳' : '✨ Thêm'}
+                </button>
+                <button
+                  type="button"
+                  className="cop-voice-slim-close"
+                  onClick={() => {
+                    if (isListening && recognitionRef.current) {
+                      recognitionRef.current.stop()
+                      setIsListening(false)
+                    }
+                    setShowVoicePanel(false)
+                  }}
+                  title="Đóng"
+                  aria-label="Đóng thanh gọi món"
+                >
+                  &times;
+                </button>
+              </div>
+            )}
 
             {/* Category Pills */}
             <div className="cop-category-scroll">
@@ -814,12 +1052,6 @@ export default function CustomerOrderPage() {
 
                       <div className="cop-product-info">
                         <h3 className="cop-product-name">{prod.name}</h3>
-                        {prod.mainIngredients && (
-                          <p className="cop-product-ingredients">{prod.mainIngredients}</p>
-                        )}
-                        <p className="cop-product-desc">
-                          {prod.description || 'Hương vị đậm đà, thơm ngon đặc trưng ẩm thực Hà Thành.'}
-                        </p>
 
                         {/* Gợi ý bấm xem chi tiết món trong combo */}
                         {isCombo && (
@@ -836,14 +1068,21 @@ export default function CustomerOrderPage() {
                           {/* Controller Giỏ hàng */}
                           {!cartItem ? (
                             <button
-                              className="cop-btn-add-cart"
+                              className="cop-btn-add-cart cop-btn-add-icon"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 handleAddToCart(prod, isCombo)
                               }}
                               title="Thêm vào giỏ"
+                              aria-label={`Thêm ${prod.name} vào giỏ`}
                             >
-                              + Thêm
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="8" cy="21" r="1"/>
+                                <circle cx="19" cy="21" r="1"/>
+                                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+                                <path d="M12 6v4"/>
+                                <path d="M10 8h4"/>
+                              </svg>
                             </button>
                           ) : (
                             <div className="cop-cart-control" onClick={(e) => e.stopPropagation()}>
@@ -1062,6 +1301,44 @@ export default function CustomerOrderPage() {
                       </div>
                     </div>
                   ))}
+
+                  {/* AI Smart Upsell: Gợi ý món ăn kèm thông minh */}
+                  {(upsellLoading || upsellSuggestions.length > 0) && (
+                    <div className="cop-upsell-box">
+                      <div className="cop-upsell-header">
+                        <span>✨ Trợ lý AI gợi ý ăn kèm</span>
+                        {upsellLoading && <small>Đang phân tích...</small>}
+                      </div>
+                      {!upsellLoading && (
+                        <div className="cop-upsell-list">
+                          {upsellSuggestions.map((sug) => (
+                            <div key={sug.id} className="cop-upsell-card">
+                              <img
+                                src={sug.image ? getImageFullUrl(sug.image) : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80'}
+                                alt={sug.name}
+                                className="cop-upsell-img"
+                              />
+                              <div className="cop-upsell-info">
+                                <div className="cop-upsell-name">{sug.name}</div>
+                                <div className="cop-upsell-reason">{sug.reason}</div>
+                                <div className="cop-upsell-price">{fmt(sug.price)} đ</div>
+                              </div>
+                              <button
+                                type="button"
+                                className="cop-upsell-add-btn"
+                                onClick={() => {
+                                  handleAddToCart(sug, false)
+                                  showToast(`Đã thêm "${sug.name}" vào giỏ!`)
+                                }}
+                              >
+                                + Thêm
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Ghi chú chung cho đơn */}
                   <div className="cop-drawer-general-note">

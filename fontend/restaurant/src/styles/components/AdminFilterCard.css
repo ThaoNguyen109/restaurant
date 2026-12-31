@@ -1,37 +1,43 @@
-/* ================================================================
-   ADMIN FILTER CARD COMPONENT — LOTUS ADMIN THEME
-   Unified Search & Multi-Pill Filter Container
-   ================================================================ */
+/* ==========================================================================
+   LOTUS PREMIUM — UNIFIED SEARCH & FILTER SYSTEM
+   Palette:
+   - Primary Green: #285943 | Secondary Green: #477B5D | Light Green: #EAF2EC
+   - Gold: #D5B46A | Background: #FFFFFF | Secondary Bg: #F7F9F7
+   - Border: #E5EAE6 | Text: #26372E | Secondary Text: #7B857E
+   ========================================================================== */
 
 .admin-filter-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 14px 18px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E5EAE6;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  gap: 10px;
 }
 
-.admin-filter-card:focus-within {
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+.admin-filter-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
 }
 
-/* ── TOP SEARCH ROW ── */
+/* ── SEARCH BAR (42px height, 10px radius, fluid width) ─────────────────── */
 .admin-filter-search-row {
   position: relative;
   display: flex;
   align-items: center;
-  width: 100%;
+  flex: 1 1 260px;
+  min-width: 220px;
 }
 
 .admin-filter-search-icon {
   position: absolute;
-  left: 14px;
-  color: #64748b;
+  left: 13px;
+  color: #7B857E;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -41,85 +47,72 @@
 .admin-filter-search-input {
   width: 100%;
   height: 42px;
-  padding: 0 38px 0 42px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  font-size: 0.9rem;
-  color: #1e293b;
-  background: #ffffff;
+  padding: 0 34px 0 38px;
+  border: 1px solid #E5EAE6;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: #26372E;
+  background: #F7F9F7;
   outline: none;
-  font-family: inherit;
-  transition: all 0.18s ease;
+  font-family: var(--font-sans);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .admin-filter-search-input::placeholder {
-  color: #94a3b8;
+  color: #7B857E;
   font-weight: 400;
 }
 
 .admin-filter-search-input:hover {
-  border-color: #cbd5e1;
+  border-color: #CBD6CE;
+  background: #FFFFFF;
 }
 
 .admin-filter-search-input:focus {
-  border-color: #2a4736;
-  box-shadow: 0 0 0 3px rgba(42, 71, 54, 0.08);
+  background: #FFFFFF;
+  border-color: #285943;
+  box-shadow: 0 0 0 3px rgba(40, 89, 67, 0.1);
 }
 
 .admin-filter-search-clear {
   position: absolute;
-  right: 12px;
+  right: 10px;
   background: none;
   border: none;
-  color: #94a3b8;
+  color: #7B857E;
   cursor: pointer;
-  padding: 4px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: all 150ms ease;
 }
 
 .admin-filter-search-clear:hover {
-  color: #475569;
-  background: #f1f5f9;
+  color: #26372E;
+  background: #EAF2EC;
 }
 
-/* ── DIVIDER ── */
-.admin-filter-divider {
-  height: 1px;
-  background: #f1f5f9;
-  margin: 12px 0 14px 0;
-  width: 100%;
-}
-
-/* ── BOTTOM FILTERS ROW ── */
-.admin-filter-bottom-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
+/* ── DROPDOWN FILTERS GROUP ─────────────────────────────────────────────── */
 .admin-filter-pills-group {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  flex: 1;
+  flex: 0 1 auto;
 }
 
 .admin-filter-right-group {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
+  flex-shrink: 0;
 }
 
-/* ── FILTER PILL DROPDOWN ── */
+/* ── FILTER DROPDOWN PILL (42px height, 10px radius) ────────────────────── */
 .admin-filter-pill {
   position: relative;
   display: inline-block;
@@ -129,98 +122,96 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px;
-  height: 38px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 0.84rem;
-  color: #334155;
+  padding: 0 13px;
+  height: 42px;
+  background: #FFFFFF;
+  border: 1px solid #E5EAE6;
+  border-radius: 10px;
+  font-size: 0.8375rem;
+  color: #26372E;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  font-family: inherit;
-  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+  transition: border-color 150ms ease, background-color 150ms ease;
   user-select: none;
 }
 
-.admin-filter-pill-btn:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
+.admin-filter-pill-btn:hover:not(:disabled) {
+  border-color: #CBD6CE;
+  background: #F7F9F7;
 }
 
 .admin-filter-pill-btn.open {
-  border-color: #2a4736;
-  box-shadow: 0 0 0 2px rgba(42, 71, 54, 0.1);
+  border-color: #285943;
+  box-shadow: 0 0 0 3px rgba(40, 89, 67, 0.1);
 }
 
 .admin-filter-pill-btn.active {
-  background: #f4f8f5;
-  border-color: #2a4736;
-  color: #1e3527;
+  background: #EAF2EC;
+  border-color: #477B5D;
+  color: #285943;
   font-weight: 600;
 }
 
 .admin-filter-pill-label {
-  color: #64748b;
+  color: #7B857E;
   font-weight: 400;
 }
 
 .admin-filter-pill-btn.active .admin-filter-pill-label {
-  color: #2a4736;
-  font-weight: 600;
-}
-
-.admin-filter-pill-val {
-  color: #1e293b;
+  color: #477B5D;
   font-weight: 500;
 }
 
-.admin-filter-pill-btn.active .admin-filter-pill-val {
-  color: #1e3527;
+.admin-filter-pill-val {
+  color: #26372E;
   font-weight: 600;
+}
+
+.admin-filter-pill-btn.active .admin-filter-pill-val {
+  color: #285943;
 }
 
 .admin-filter-pill-count {
-  font-size: 0.74rem;
-  color: #64748b;
-  font-weight: 600;
+  font-size: 0.75rem;
+  color: #7B857E;
+  font-weight: 500;
 }
 
 .admin-filter-pill-btn.active .admin-filter-pill-count {
-  color: #2a4736;
+  color: #477B5D;
 }
 
 .admin-filter-pill-chevron {
   width: 14px;
   height: 14px;
-  color: #64748b;
-  transition: transform 0.2s ease;
+  color: #7B857E;
+  transition: transform 150ms ease, color 150ms ease;
   flex-shrink: 0;
 }
 
 .admin-filter-pill-chevron.open {
   transform: rotate(180deg);
-  color: #2a4736;
+  color: #285943;
 }
 
-/* ── DROPDOWN POPUP MENU ── */
+/* ── DROPDOWN MENU ──────────────────────────────────────────────────────── */
 .admin-filter-dropdown-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 200px;
+  min-width: 220px;
   max-width: 320px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: #FFFFFF;
+  border: 1px solid #E5EAE6;
   border-radius: 10px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 24px rgba(38, 55, 46, 0.1), 0 2px 6px rgba(38, 55, 46, 0.04);
   padding: 6px;
   z-index: 100;
   max-height: 290px;
   overflow-y: auto;
-  animation: filterDropdownFade 0.15s ease-out;
+  animation: filterDropdownFade 140ms ease-out;
 }
 
 .admin-filter-dropdown-item {
@@ -229,26 +220,26 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.84rem;
-  color: #334155;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 0.8375rem;
+  color: #26372E;
   border: none;
   background: transparent;
   cursor: pointer;
   text-align: left;
-  font-family: inherit;
-  transition: all 0.12s ease;
+  font-family: var(--font-sans);
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .admin-filter-dropdown-item:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: #F7F9F7;
+  color: #285943;
 }
 
 .admin-filter-dropdown-item.selected {
-  background: #ecfdf5;
-  color: #065f46;
+  background: #EAF2EC;
+  color: #285943;
   font-weight: 600;
 }
 
@@ -261,52 +252,57 @@
 .admin-filter-check-icon {
   width: 14px;
   height: 14px;
-  color: #059669;
+  color: #285943;
+  flex-shrink: 0;
+}
+
+.admin-filter-check-spacer {
+  width: 14px;
   flex-shrink: 0;
 }
 
 .admin-filter-option-count {
   font-size: 0.72rem;
   padding: 2px 7px;
-  border-radius: 10px;
-  background: #f1f5f9;
-  color: #64748b;
+  border-radius: 999px;
+  background: #F7F9F7;
+  color: #7B857E;
   font-weight: 600;
 }
 
 .admin-filter-dropdown-item.selected .admin-filter-option-count {
-  background: #d1fae5;
-  color: #047857;
+  background: #FFFFFF;
+  color: #285943;
 }
 
-/* ── DATE RANGE PILL ── */
+/* ── DATE RANGE PILL (42px height, 10px radius) ─────────────────────────── */
 .admin-filter-date-range-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  height: 38px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  font-size: 0.82rem;
-  color: #334155;
-  transition: border-color 0.15s ease;
+  height: 42px;
+  border: 1px solid #E5EAE6;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 0.825rem;
+  color: #26372E;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .admin-filter-date-range-pill.active {
-  border-color: #2a4736;
-  background: #f4f8f5;
-  color: #1e3527;
+  border-color: #477B5D;
+  background: #EAF2EC;
+  color: #285943;
 }
 
 .admin-filter-date-range-pill:hover {
-  border-color: #cbd5e1;
+  border-color: #CBD6CE;
 }
 
 .admin-filter-date-label {
-  color: #64748b;
-  font-size: 0.78rem;
+  color: #7B857E;
+  font-size: 0.8rem;
   font-weight: 500;
 }
 
@@ -314,23 +310,23 @@
   border: none;
   background: transparent;
   font-size: 0.82rem;
-  color: #1e293b;
-  font-family: inherit;
+  color: #26372E;
+  font-family: var(--font-sans);
   outline: none;
   cursor: pointer;
 }
 
 .admin-filter-date-arrow {
-  color: #94a3b8;
+  color: #7B857E;
   font-size: 0.8rem;
 }
 
 .admin-filter-date-clear {
   border: none;
   background: none;
-  color: #94a3b8;
+  color: #7B857E;
   cursor: pointer;
-  padding: 2px;
+  padding: 2px 4px;
   border-radius: 50%;
   font-size: 0.75rem;
   display: flex;
@@ -339,81 +335,274 @@
 }
 
 .admin-filter-date-clear:hover {
-  color: #dc2626;
+  color: #285943;
+  background: #FFFFFF;
 }
 
-/* ── SEGMENTED VIEW PILL ── */
+/* ── SEGMENTED VIEW PILL (42px height, 10px radius) ─────────────────────── */
 .admin-filter-segmented-pill {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  height: 38px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #f8fafc;
+  height: 42px;
+  border: 1px solid #E5EAE6;
+  border-radius: 10px;
+  background: #F7F9F7;
   gap: 3px;
 }
 
 .admin-filter-segmented-btn {
   border: none;
   background: transparent;
-  padding: 5px 12px;
-  border-radius: 6px;
-  font-size: 0.82rem;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: #64748b;
+  color: #7B857E;
   cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
+  transition: all 150ms ease;
+  font-family: var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
 }
 
 .admin-filter-segmented-btn:hover {
-  color: #0f172a;
+  color: #26372E;
 }
 
 .admin-filter-segmented-btn.active {
-  background: #ffffff;
-  color: #0f172a;
+  background: #FFFFFF;
+  color: #285943;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(38, 55, 46, 0.06);
 }
 
-/* ── RESET / CLEAR BUTTON ── */
+/* ── ADVANCED FILTER POPOVER ────────────────────────────────────────────── */
+.admin-filter-adv-wrap {
+  position: relative;
+}
+
+.admin-filter-adv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid #E5EAE6;
+  background: #FFFFFF;
+  color: #26372E;
+  font-family: var(--font-sans);
+  font-size: 0.8375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 150ms ease;
+  white-space: nowrap;
+}
+
+.admin-filter-adv-btn:hover,
+.admin-filter-adv-btn.active {
+  border-color: #477B5D;
+  background: #EAF2EC;
+  color: #285943;
+}
+
+.admin-filter-adv-badge {
+  background: #D5B46A;
+  color: #26372E;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-filter-adv-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 280px;
+  background: #FFFFFF;
+  border: 1px solid #E5EAE6;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(38, 55, 46, 0.12);
+  padding: 14px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-filter-adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-filter-adv-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #E5EAE6;
+}
+
+.admin-filter-adv-reset {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #E5EAE6;
+  background: #FFFFFF;
+  color: #7B857E;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-filter-adv-apply {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: #285943;
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── RESET & RESULT COUNT ───────────────────────────────────────────────── */
 .admin-filter-reset-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  height: 38px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 0.82rem;
+  height: 42px;
+  border: 1px dashed #CBD6CE;
+  border-radius: 10px;
+  background: #F7F9F7;
+  color: #7B857E;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  font-family: inherit;
-  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+  transition: all 150ms ease;
   white-space: nowrap;
 }
 
 .admin-filter-reset-btn:hover {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  color: #dc2626;
+  background: #EAF2EC;
+  border-color: #477B5D;
+  color: #285943;
 }
 
-/* ── RESULT COUNT TAG ── */
 .admin-filter-count-badge {
-  font-size: 0.82rem;
-  color: #64748b;
+  font-size: 0.8125rem;
+  color: #7B857E;
   font-weight: 500;
   white-space: nowrap;
+  background: #F7F9F7;
+  border: 1px solid #E5EAE6;
+  padding: 0 12px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .admin-filter-count-badge strong {
-  color: #0f172a;
+  color: #285943;
+  font-weight: 700;
+}
+
+/* ── ACTIVE FILTER CHIPS ROW ────────────────────────────────────────────── */
+.admin-filter-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid #E5EAE6;
+}
+
+.admin-filter-chips-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #7B857E;
+}
+
+.admin-filter-chips-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+  background: #EAF2EC;
+  border: 1px solid rgba(71, 123, 93, 0.25);
+  font-size: 0.75rem;
+  color: #26372E;
+}
+
+.admin-filter-chip strong {
+  color: #285943;
+  font-weight: 600;
+}
+
+.admin-filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #477B5D;
+  font-size: 0.68rem;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.admin-filter-chip-remove:hover {
+  background: #285943;
+  color: #FFFFFF;
+}
+
+.admin-filter-chips-clear-all {
+  border: none;
+  background: transparent;
+  color: #477B5D;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.admin-filter-chips-clear-all:hover {
+  background: #F7F9F7;
+  color: #285943;
+  text-decoration: underline;
 }
 
 @keyframes filterDropdownFade {
@@ -427,14 +616,36 @@
   }
 }
 
-@media (max-width: 768px) {
-  .admin-filter-bottom-row {
-    flex-direction: column;
-    align-items: stretch;
+/* ── RESPONSIVE ─────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .admin-filter-search-row {
+    max-width: 100%;
+    flex: 1 1 100%;
   }
-  
+}
+
+@media (max-width: 640px) {
+  .admin-filter-pills-group {
+    width: 100%;
+  }
+
+  .admin-filter-pill {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .admin-filter-pill-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .admin-filter-date-range-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .admin-filter-right-group {
     margin-left: 0;
+    width: 100%;
     justify-content: flex-end;
   }
 }

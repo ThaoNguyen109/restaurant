@@ -3,10 +3,7 @@ import NotificationManagementPanel from '../../components/common/NotificationMan
 
 function AdminNotificationsPage() {
   return (
-    <AdminLayout
-      title="Quản lý thông báo"
-      subtitle="Gửi thông báo tới khách hàng qua Email hoặc In-App và theo dõi lịch sử"
-    >
+    <AdminLayout title="Quản lý thông báo">
       <NotificationManagementPanel />
     </AdminLayout>
   )

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import '../../styles/pages/customer/customer-theme.css'
 import '../../styles/pages/customer/CustomerPage.css'
 import { getAllCategories } from '../../services/categoryService'
 import { getAllMenuItems } from '../../services/menuItemService'
@@ -17,46 +18,150 @@ const fmt = (n) => (!n ? '0' : Number(n).toLocaleString('vi-VN'))
 ════════════════════════════════ */
 function HeroSection() {
   const navigate = useNavigate()
+  const heroRef = useRef(null)
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    if (prefersReduced) return
+
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      window.requestAnimationFrame(() => {
+        if (heroRef.current) {
+          const offset = Math.min(window.scrollY, 600)
+          heroRef.current.style.setProperty('--hero-scroll', `${offset}px`)
+        }
+        ticking = false
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
-    <section className="cp-hero" id="hero">
-      <div className="cp-hero-bg"></div>
+    <section className="cp-hero" id="hero" ref={heroRef}>
+      <img
+        className="cp-hero-photo"
+        src="/restaurant-hero.jpg"
+        alt="Không gian nhà hàng Hoa Sen"
+        onError={(e) => {
+          e.target.style.opacity = '0.2'
+        }}
+      />
       <div className="cp-hero-overlay"></div>
 
-      <div className="cp-hero-content">
-        <div className="cp-hero-badge">
-          <span className="cp-badge-dot"></span>
-          Nhà Hàng Hoa Sen · Ẩm Thực Hà Thành Bên Bờ Hồ Tây
+      <div className="cp-hero-grid">
+        <div className="cp-hero-content">
+          <div className="cp-hero-badge">
+            <span></span>
+            Nhà Hàng Hoa Sen · Ẩm Thực Hà Thành Bên Bờ Hồ Tây
+            <span></span>
+          </div>
+
+          <h1>
+            Tinh Hoa Ẩm Thực<br />
+            <em>Hà Thành</em>
+          </h1>
+
+          <p className="cp-hero-subtitle">
+            Nét thanh lịch Tràng An hòa quyện cùng hương sen Bách Diệp Tây Hồ
+          </p>
+
+          <p className="cp-hero-desc">
+            Thưởng thức mỹ vị truyền thống trong không gian biệt thự Đông Dương ven Hồ Tây,
+            nơi tinh hoa ẩm thực Hà Thành hòa cùng hương sen thanh khiết.
+          </p>
+
+          <div className="cp-hero-actions">
+            <button className="cp-btn-primary" onClick={() => navigate('/customer/reservation')}>
+              Đặt Bàn Trực Tuyến
+            </button>
+            <button className="cp-btn-secondary" onClick={() => navigate('/customer/menu')}>
+              Khám Phá Thực Đơn
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </button>
+          </div>
         </div>
 
-        <h1>
-          Tinh Hoa Ẩm Thực<br />
-          <em>Hà Thành</em>
-        </h1>
-
-        <p className="cp-hero-subtitle">
-          Nét thanh lịch Tràng An hòa quyện cùng hương sen Bách Diệp Tây Hồ
-        </p>
-
-        <p className="cp-hero-desc">
-          Thưởng thức mỹ vị truyền thống trong không gian biệt thự ven hồ thơ mộng.
-          Mỗi món ăn là một bản hòa ca giữa nguyên liệu tươi lành chọn lọc mỗi sớm mai và bàn tay tài hoa của nghệ nhân ẩm thực Hà Nội.
-        </p>
-
-        <div className="cp-hero-tags">
-          <span className="cp-hero-tag">Hương sen Bách Diệp Tây Hồ</span>
-          <span className="cp-hero-tag">Mỹ vị Hà Thành gia truyền</span>
-          <span className="cp-hero-tag">Biệt thự ven hồ thoáng đạt</span>
+        <div className="cp-hero-crest-wrap">
+          <div className="cp-hero-crest">
+            <div className="cp-hero-crest-inner">
+              <LotusLogo size={268} />
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div className="cp-hero-actions">
-          <button className="cp-btn-primary" onClick={() => navigate('/customer/reservation')}>
-            Đặt Bàn Trực Tuyến
-          </button>
-          <button className="cp-btn-secondary" onClick={() => navigate('/customer/menu')}>
-            Khám Phá Thực Đơn
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
-          </button>
+      <div className="cp-hero-scroll" aria-hidden="true">
+        <span></span>
+        <small>KHÁM PHÁ</small>
+      </div>
+    </section>
+  )
+}
+
+/* ════════════════════════════════
+   HERO BOTTOM – 3 GIÁ TRỊ THƯƠNG HIỆU
+════════════════════════════════ */
+function HeroValuesStrip() {
+  const values = [
+    {
+      num: '01.',
+      title: 'HƯƠNG SEN TÂY HỒ',
+      desc: 'Tinh hoa nguyên liệu và hương vị thanh tao.',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3c-2.5 3.5-4 6.5-4 9.5a4 4 0 0 0 8 0c0-3-1.5-6-4-9.5z" />
+          <path d="M8 12.5C5.5 11.5 3.5 12 2.5 13.5c1.5 2 4 3 7 3" />
+          <path d="M16 12.5c2.5-1 4.5-.5 5.5 1-1.5 2-4 3-7 3" />
+          <path d="M5 19.5h14" />
+        </svg>
+      ),
+    },
+    {
+      num: '02.',
+      title: 'ẨM THỰC HÀ THÀNH',
+      desc: 'Lưu giữ nét tinh tế của ẩm thực Tràng An.',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+          <path d="M8 20h8" />
+          <path d="M9 8c0-1.5 1-2 1-3.5" />
+          <path d="M14 8c0-1.5 1-2 1-3.5" />
+        </svg>
+      ),
+    },
+    {
+      num: '03.',
+      title: 'KHÔNG GIAN BIỆT THỰ',
+      desc: 'Trải nghiệm ẩm thực trong không gian riêng tư, sang trọng.',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 20h18" />
+          <path d="M5 20V10l7-5 7 5v10" />
+          <path d="M9 20v-5a3 3 0 0 1 6 0v5" />
+        </svg>
+      ),
+    },
+  ]
+
+  return (
+    <section className="cp-values-strip" aria-label="Giá trị cốt lõi Hoa Sen">
+      <div className="cp-container">
+        <div className="cp-values-grid">
+          {values.map((v, i) => (
+            <div className="cp-value-col" key={i}>
+              <div className="cp-value-icon" aria-hidden="true">{v.icon}</div>
+              <div className="cp-value-body">
+                <div className="cp-value-title">
+                  <span>{v.num}</span> {v.title}
+                </div>
+                <p>{v.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -150,13 +255,14 @@ function AboutSection() {
             </div>
           </div>
 
-          {/* Cột phải: Ảnh hero cũ đưa sang đây theo yêu cầu */}
+          {/* Cột phải: Không gian nhà hàng (Gallery lớn + 2 ảnh phụ) */}
           <div className="cp-about-visual">
             <div className="cp-about-frame">
               <img
-                src="/Gemini_Generated_Image_qig6m7qig6m7qig6.png"
+                src="/restaurant-hero.jpg"
                 alt="Không gian Nhà Hàng Hoa Sen Tây Hồ Hà Nội"
                 className="cp-about-img"
+                loading="lazy"
                 onError={(e) => {
                   e.target.src = '/hero_restaurant.png'
                 }}
@@ -167,11 +273,34 @@ function AboutSection() {
               </div>
             </div>
 
+            <div className="cp-about-gallery-sub">
+              <div className="cp-about-sub-frame">
+                <img
+                  src="/restaurant-vip.jpg"
+                  alt="Phòng tiệc VIP riêng tư tại Hoa Sen"
+                  loading="lazy"
+                />
+              </div>
+              <div className="cp-about-sub-frame">
+                <img
+                  src="/restaurant-tea.jpg"
+                  alt="Góc thưởng trà sen bên cửa sổ Hồ Tây"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+
             <div className="cp-about-quote-box">
               <p>
                 “Ăn một miếng phở, nhấp một ngụm trà sen — thấy cả mùa thu Hà Nội dịu dàng trong lòng.”
               </p>
-              <small>— Nghệ Nhân Bếp Trưởng Hoa Sen Hà Nội</small>
+              <div className="cp-about-quote-footer">
+                <small>— Nghệ Nhân Bếp Trưởng Hoa Sen Hà Nội</small>
+                <a href="#experiences" className="cp-exp-link">
+                  Khám phá không gian
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -467,13 +596,13 @@ function ReservationBanner() {
   return (
     <section className="cp-book-banner-section">
       <div className="cp-container">
-        <div className="cp-book-banner">
+        <div className="cp-book-banner cp-reveal">
           <div className="cp-book-banner-content">
             <span className="cp-book-tag">Đặt Bàn Trước</span>
-            <h2>Đặt Bàn Để Có Vị Trí Đẹp Nhất Bên Hồ Tây</h2>
+            <h2>Trân trọng từng khoảnh khắc sum vầy.</h2>
             <p>
-              Nhà hàng giữ bàn và chuẩn bị chu đáo vị trí ngồi thoáng đãng nhất cho quý khách.
-              Phòng tiệc VIP hướng hồ luôn sẵn sàng cho các dịp sum vầy, sinh nhật và tiếp đãi đối tác.
+              Đặt bàn tại HOA SEN để tận hưởng hành trình ẩm thực tinh tế bên hồ Tây.
+              Nhà hàng giữ bàn và chuẩn bị chu đáo vị trí ngồi thoáng đãng nhất cho quý khách cùng phòng tiệc VIP riêng tư.
             </p>
 
             <div className="cp-book-perks">
@@ -487,7 +616,7 @@ function ReservationBanner() {
                 className="cp-btn-primary"
                 onClick={() => navigate('/customer/reservation')}
               >
-                Đặt Bàn Trực Tuyến Ngay
+                Đặt Bàn Ngay
               </button>
               <a href="tel:02437198899" className="cp-btn-phone">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
@@ -626,11 +755,36 @@ function Footer() {
    MAIN CUSTOMER PAGE
 ════════════════════════════════ */
 export default function CustomerPage() {
+  useEffect(() => {
+    const els = document.querySelectorAll('.cp-reveal')
+    if (!els.length) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      els.forEach((el) => el.classList.add('is-visible'))
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.1 }
+    )
+    els.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className="customer-page">
+    <div className="customer-page sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
       <CustomerNavbar />
       <main>
         <HeroSection />
+        <HeroValuesStrip />
         <StatsSection />
         <AboutSection />
         <ExperiencesSection />

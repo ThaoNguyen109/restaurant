@@ -1,13 +1,13 @@
-.login-page {
+﻿.login-page {
   /* Variables */
-  --primary: #d86888;
+  --primary: var(--lotus-pink-deep);
   --primary-light: #f0a0b8;
   --primary-dark: #b84d6c;
-  --secondary: #2a4736;
-  --secondary-dark: #1e3527;
+  --secondary: var(--lotus-primary);
+  --secondary-dark: var(--lotus-text);
   --bg-gradient: linear-gradient(135deg, #e8f5e9 0%, #fdf0f4 100%);
   --surface: #ffffff;
-  --text-primary: #1e3527;
+  --text-primary: var(--lotus-text);
   --text-secondary: #556b5d;
   --text-muted: #88998c;
   --border: rgba(42, 71, 54, 0.25);

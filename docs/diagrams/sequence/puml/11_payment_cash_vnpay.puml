@@ -1,0 +1,100 @@
+@startuml
+title 11 - Sequence Diagram: Thanh toán Tiền mặt & VNPay Sandbox (PaymentController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Thu ngân / Khách hàng" as Actor
+boundary "Cashier / Payment UI" as UI
+control "PaymentController" as Ctrl
+control "PaymentService" as Svc
+control "VNPayConfig" as VNPayCfg
+control "PromotionService" as PromoSvc
+control "OrderService" as OrderSvc
+entity "OrderRepository" as OrderRepo
+entity "PaymentRepository" as PayRepo
+entity "CustomerRepository" as CustRepo
+database "MySQL DB" as DB
+participant "VNPay Sandbox" as VNPay
+control "WebSocketEventService" as WS
+
+autonumber
+
+alt Thanh toán Tiền mặt / Chuyển khoản (POST /api/payment/checkout)
+    Actor -> UI: Chọn phương thức CASH / TRANSFER & xác nhận
+    activate UI
+    UI -> Ctrl: POST /api/payment/checkout\n(CashPaymentRequest)
+    activate Ctrl
+    Ctrl -> Svc: processCheckout(request)
+    activate Svc
+    Svc -> OrderRepo: findByIdWithLock(orderId)
+    activate OrderRepo
+    OrderRepo -> DB: SELECT * FROM orders WHERE id = ? FOR UPDATE
+    DB --> OrderRepo: Order
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    opt Có áp dụng mã giảm giá / điểm thưởng
+        Svc -> PromoSvc: calculatePromotion(...)
+    end
+
+    Svc -> PayRepo: save(Payment[status=COMPLETED])
+    activate PayRepo
+    PayRepo -> DB: INSERT INTO payments
+    DB --> PayRepo: savedPayment
+    PayRepo --> Svc: Payment
+    deactivate PayRepo
+
+    Svc -> OrderSvc: completeOrderAndReleaseTable(order)
+    opt Có gắn khách hàng thành viên
+        Svc -> CustRepo: save(customer[loyaltyPoints += earned])
+    end
+    Svc -> WS: sendPaymentCompleted(orderResponse)
+
+    Svc --> Ctrl: PaymentResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK (PaymentResponse)
+    deactivate Ctrl
+    UI --> Actor: Xuất hóa đơn & giải phóng bàn
+    deactivate UI
+
+else Thanh toán trực tuyến VNPay Sandbox
+    Actor -> UI: Chọn thanh toán VNPay
+    activate UI
+    UI -> Ctrl: POST /api/payment/vnpay/create\n(VNPayPaymentRequest)
+    activate Ctrl
+    Ctrl -> Svc: createPaymentUrl(request, httpRequest)
+    activate Svc
+    Svc -> OrderRepo: findById(orderId)
+    Svc -> PayRepo: save(Payment[status=PENDING])
+    Svc -> VNPayCfg: Ký HMAC-SHA512 & build paymentUrl
+    Svc --> Ctrl: VNPayPaymentResponse(paymentUrl)
+    deactivate Svc
+    Ctrl --> UI: 200 OK (paymentUrl)
+    deactivate Ctrl
+
+    UI -> VNPay: Chuyển hướng sang cổng VNPay
+    activate VNPay
+    Actor -> VNPay: Quét QR / Nhập thẻ test & xác nhận
+    VNPay --> UI: Redirect về Return URL kèm queryParams
+    deactivate VNPay
+
+    UI -> Ctrl: GET /api/payment/vnpay/callback?vnp_...
+    activate Ctrl
+    Ctrl -> Svc: handleCallback(queryParams)
+    activate Svc
+    Svc -> VNPayCfg: Kiểm tra chữ ký vnp_SecureHash
+    Svc -> PayRepo: findByTransactionRef & save(status=COMPLETED/FAILED)
+    alt vnp_ResponseCode == "00" (Thành công)
+        Svc -> OrderSvc: completeOrderAndReleaseTable(order)
+        Svc -> WS: sendPaymentCompleted(orderResponse)
+    end
+    Svc --> Ctrl: VNPayCallbackResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Actor: Hiển thị kết quả giao dịch VNPay
+    deactivate UI
+end
+@enduml

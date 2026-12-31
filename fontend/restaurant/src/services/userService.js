@@ -3,11 +3,12 @@ import { getAuthHeaders, apiFetch } from './apiClient'
 /**
  * 1. Danh sách người dùng phân trang & tìm kiếm theo từ khóa, role, status
  */
-export async function getUsers({ keyword = '', role = '', status = '', page = 0, size = 10 } = {}) {
+export async function getUsers({ keyword = '', role = '', status = '', group = '', page = 0, size = 10 } = {}) {
   const params = new URLSearchParams()
   if (keyword) params.append('keyword', keyword)
   if (role) params.append('role', role)
   if (status) params.append('status', status)
+  if (group) params.append('group', group)
   params.append('page', page)
   params.append('size', size)
 
@@ -25,11 +26,12 @@ export async function getUsers({ keyword = '', role = '', status = '', page = 0,
 /**
  * 2. Lấy toàn bộ người dùng (không phân trang)
  */
-export async function getAllUsers({ keyword = '', role = '', status = '' } = {}) {
+export async function getAllUsers({ keyword = '', role = '', status = '', group = '' } = {}) {
   const params = new URLSearchParams()
   if (keyword) params.append('keyword', keyword)
   if (role) params.append('role', role)
   if (status) params.append('status', status)
+  if (group) params.append('group', group)
 
   const queryString = params.toString() ? `?${params.toString()}` : ''
   const response = await apiFetch(`/api/users/all${queryString}`, {
@@ -46,8 +48,11 @@ export async function getAllUsers({ keyword = '', role = '', status = '' } = {})
 /**
  * 3. Thống kê tổng quan người dùng
  */
-export async function getUserStats() {
-  const response = await apiFetch('/api/users/stats', {
+export async function getUserStats(group = '') {
+  const params = new URLSearchParams()
+  if (group) params.append('group', group)
+  const queryString = params.toString() ? `?${params.toString()}` : ''
+  const response = await apiFetch(`/api/users/stats${queryString}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   })

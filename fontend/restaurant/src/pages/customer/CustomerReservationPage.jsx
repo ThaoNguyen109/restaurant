@@ -5,6 +5,7 @@ import { getMyCustomerProfile } from '../../services/customerService'
 import { isCustomerLoggedIn } from '../../utils/auth'
 import CustomerChatBox from '../../components/customer/CustomerChatBox'
 import CustomerNavbar from '../../components/customer/CustomerNavbar'
+import '../../styles/pages/customer/customer-theme.css'
 import '../../styles/pages/customer/CustomerReservationPage.css'
 
 export default function CustomerReservationPage() {
@@ -144,7 +145,9 @@ export default function CustomerReservationPage() {
   }
 
   return (
-    <div className="crp-page">
+    <div className="crp-page sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
       {/* ── SHARED NAVBAR ── */}
       <CustomerNavbar />
 

@@ -1,4 +1,4 @@
-/* ================================================================
+﻿/* ================================================================
    TABLES ADMIN PAGE — Modern Restaurant Floor & Tables Redesign
    High-contrast, uncluttered, professional, no redundant side-borders
    ================================================================ */
@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: 16px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 /* ── Topbar Actions ───────────────────────────────────────────── */
@@ -24,9 +24,9 @@
   align-items: center;
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   background: #ffffff;
-  color: #475569;
+  color: var(--lotus-text-secondary);
   text-decoration: none;
   font-size: 0.8rem;
   font-weight: 500;
@@ -35,17 +35,17 @@
 }
 
 .tbl-nav-link:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--lotus-surface-hover);
+  border-color: var(--lotus-border-strong);
+  color: var(--lotus-primary);
 }
 
 .tbl-btn-refresh {
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   background: #ffffff;
-  color: #0f172a;
+  color: var(--lotus-primary);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -55,15 +55,15 @@
 }
 
 .tbl-btn-refresh:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--lotus-surface-muted);
+  border-color: var(--lotus-border-strong);
 }
 
 .tbl-btn-primary {
   padding: 6px 14px;
   border-radius: 6px;
-  border: 1px solid #0f172a;
-  background: #0f172a;
+  border: 1px solid var(--lotus-primary);
+  background: var(--lotus-primary);
   color: #ffffff;
   font-size: 0.8rem;
   font-weight: 600;
@@ -74,8 +74,8 @@
 }
 
 .tbl-btn-primary:hover {
-  background: #1e293b;
-  border-color: #1e293b;
+  background: var(--lotus-primary-hover);
+  border-color: var(--lotus-primary-hover);
 }
 
 .tbl-btn-primary:disabled {
@@ -92,7 +92,7 @@
 
 .tbl-metric-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   padding: 14px 16px;
   display: flex;
@@ -105,14 +105,14 @@
 }
 
 .tbl-metric-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--lotus-border-strong);
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
   transform: translateY(-1px);
 }
 
 .tbl-metric-card.active {
-  border-color: #0f172a;
-  background: #fafbfc;
+  border-color: var(--lotus-primary);
+  background: var(--lotus-surface-muted);
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
@@ -125,7 +125,7 @@
 .tbl-metric-label {
   font-size: 0.74rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   letter-spacing: 0.02em;
 }
 
@@ -136,16 +136,16 @@
   border-radius: 4px;
 }
 
-.tbl-metric-pill.neutral { background: #f1f5f9; color: #475569; }
+.tbl-metric-pill.neutral { background: var(--lotus-surface-muted); color: var(--lotus-text-secondary); }
 .tbl-metric-pill.success { background: #ecfdf5; color: #047857; }
 .tbl-metric-pill.info    { background: #eff6ff; color: #1e40af; }
 .tbl-metric-pill.warning { background: #fef3c7; color: #b45309; }
-.tbl-metric-pill.dark    { background: #f1f5f9; color: #64748b; }
+.tbl-metric-pill.dark    { background: var(--lotus-surface-muted); color: var(--lotus-text-secondary); }
 
 .tbl-metric-val {
   font-size: 1.45rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -153,11 +153,11 @@
 .tbl-metric-val.text-emerald { color: #047857; }
 .tbl-metric-val.text-blue    { color: #1d4ed8; }
 .tbl-metric-val.text-amber   { color: #b45309; }
-.tbl-metric-val.text-slate   { color: #64748b; }
+.tbl-metric-val.text-slate   { color: var(--lotus-text-secondary); }
 
 .tbl-metric-sub {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,7 +166,7 @@
 /* ── 2. Control Panel & Tabs ──────────────────────────────────── */
 .tbl-control-panel {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   padding: 14px 16px;
   display: flex;
@@ -188,7 +188,7 @@
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.78rem;
   font-weight: 500;
   cursor: pointer;
@@ -201,12 +201,12 @@
 }
 
 .tbl-tab-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-primary);
 }
 
 .tbl-tab-btn.active {
-  background: #0f172a;
+  background: var(--lotus-primary);
   color: #ffffff;
   font-weight: 600;
 }
@@ -235,7 +235,7 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--lotus-surface-muted);
   padding-top: 10px;
 }
 
@@ -248,11 +248,11 @@
 .tbl-search-box input {
   width: 100%;
   padding: 7px 28px 7px 11px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 6px;
   font-size: 0.8rem;
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--lotus-primary);
+  background: var(--lotus-surface-hover);
   outline: none;
   font-family: inherit;
   box-sizing: border-box;
@@ -260,7 +260,7 @@
 }
 
 .tbl-search-box input:focus {
-  border-color: #0f172a;
+  border-color: var(--lotus-primary);
   background: #ffffff;
   box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.06);
 }
@@ -272,7 +272,7 @@
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   font-size: 0.75rem;
   cursor: pointer;
   padding: 2px 4px;
@@ -280,7 +280,7 @@
 
 .tbl-view-toggle {
   display: flex;
-  background: #f1f5f9;
+  background: var(--lotus-surface-muted);
   padding: 3px;
   border-radius: 6px;
   gap: 2px;
@@ -291,7 +291,7 @@
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.76rem;
   font-weight: 500;
   cursor: pointer;
@@ -301,7 +301,7 @@
 
 .tbl-view-btn.active {
   background: #ffffff;
-  color: #0f172a;
+  color: var(--lotus-primary);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -332,7 +332,7 @@
 
 .tbl-table-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   padding: 14px;
   display: flex;
@@ -343,7 +343,7 @@
 }
 
 .tbl-table-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--lotus-border-strong);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
   transform: translateY(-1px);
 }
@@ -357,7 +357,7 @@
 .tbl-card-number {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .tbl-status-badge {
@@ -373,15 +373,15 @@
 .st-available   { background: #ecfdf5; color: #047857; }
 .st-occupied    { background: #eff6ff; color: #1e40af; }
 .st-reserved    { background: #fef3c7; color: #92400e; }
-.st-maintenance { background: #f1f5f9; color: #475569; }
+.st-maintenance { background: var(--lotus-surface-muted); color: var(--lotus-text-secondary); }
 .st-inactive    { background: #f3f4f6; color: #6b7280; }
 
 .tbl-card-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 8px;
   padding: 8px 12px;
 }
@@ -395,22 +395,22 @@
 .tbl-cap-val {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .tbl-cap-lbl {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
 }
 
 .tbl-quick-change select {
   padding: 3px 7px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   border-radius: 4px;
   background: #ffffff;
   font-size: 0.72rem;
-  color: #0f172a;
+  color: var(--lotus-primary);
   font-family: inherit;
   outline: none;
   cursor: pointer;
@@ -419,7 +419,7 @@
 .tbl-card-foot {
   display: flex;
   gap: 6px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--lotus-surface-muted);
   padding-top: 10px;
 }
 
@@ -427,21 +427,21 @@
   flex: none;
   padding: 5px 14px;
   border-radius: 5px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   background: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
   transition: all 0.15s ease;
-  color: #475569;
+  color: var(--lotus-text-secondary);
   white-space: nowrap;
 }
 
 .tbl-act-btn.edit:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--lotus-surface-muted);
+  border-color: var(--lotus-border-strong);
+  color: var(--lotus-primary);
 }
 
 .tbl-act-btn.delete {
@@ -460,7 +460,7 @@
 /* ── 4. Table View ────────────────────────────────────────────── */
 .tbl-table-wrap {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   overflow-x: auto;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -473,29 +473,29 @@
 }
 
 .tbl-data-table thead {
-  background: #f8fafc;
+  background: var(--lotus-surface-hover);
 }
 
 .tbl-data-table th {
   padding: 10px 14px;
   text-align: left;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--lotus-border);
   white-space: nowrap;
 }
 
 .tbl-data-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--lotus-surface-muted);
   vertical-align: middle;
 }
 
 .tbl-data-table tr:hover td {
-  background: #fafbfc;
+  background: var(--lotus-surface-muted);
 }
 
 .tbl-data-table tr:last-child td {
@@ -505,22 +505,22 @@
 .tbl-num-tag {
   font-size: 0.88rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .tbl-cap-text {
   font-size: 0.8rem;
   font-weight: 500;
-  color: #475569;
+  color: var(--lotus-text-secondary);
 }
 
 .tbl-quick-select {
   padding: 4px 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 5px;
   font-size: 0.76rem;
   font-family: inherit;
-  color: #0f172a;
+  color: var(--lotus-primary);
   background: #ffffff;
   outline: none;
   cursor: pointer;
@@ -538,7 +538,7 @@
 /* ── 5. State Box (Loading / Empty) ───────────────────────────── */
 .tbl-state-box {
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--lotus-border-strong);
   border-radius: 12px;
   padding: 56px 20px;
   text-align: center;
@@ -551,8 +551,8 @@
 .tbl-spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid #e2e8f0;
-  border-top-color: #0f172a;
+  border: 2.5px solid var(--lotus-border);
+  border-top-color: var(--lotus-primary);
   border-radius: 50%;
   animation: tbl-spin 0.6s linear infinite;
   margin-bottom: 6px;
@@ -565,12 +565,12 @@
 .tbl-state-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .tbl-state-desc {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   max-width: 400px;
   line-height: 1.4;
   margin-bottom: 6px;
@@ -616,25 +616,25 @@
   justify-content: space-between;
   padding: 14px 20px;
   background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--lotus-border);
 }
 
 .tbl-modal-header h2 {
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
   margin: 0;
 }
 
 .tbl-modal-close {
   width: 28px;
   height: 28px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   background: #ffffff;
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -664,7 +664,7 @@
 .tbl-form-group label {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--lotus-text);
 }
 
 .req { color: #dc2626; }
@@ -672,10 +672,10 @@
 .tbl-form-group input,
 .tbl-form-group select {
   padding: 8px 11px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 6px;
   font-size: 0.82rem;
-  color: #0f172a;
+  color: var(--lotus-primary);
   background: #ffffff;
   outline: none;
   font-family: inherit;
@@ -684,7 +684,7 @@
 
 .tbl-form-group input:focus,
 .tbl-form-group select:focus {
-  border-color: #0f172a;
+  border-color: var(--lotus-primary);
   box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -700,15 +700,15 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border-top: 1px solid var(--lotus-border);
 }
 
 .tbl-btn-secondary {
   padding: 6px 14px;
   background: #ffffff;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  color: var(--lotus-text);
+  border: 1px solid var(--lotus-border-strong);
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -718,7 +718,7 @@
 }
 
 .tbl-btn-secondary:hover {
-  background: #f8fafc;
+  background: var(--lotus-surface-hover);
 }
 
 /* ── 7. Confirm Dialog ────────────────────────────────────────── */
@@ -750,12 +750,12 @@
 .tbl-dialog-confirm h3 {
   margin: 0 0 6px;
   font-size: 1rem;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .tbl-dialog-confirm p {
   margin: 0 0 18px;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -812,7 +812,7 @@
 }
 
 .tbl-toast-item.success {
-  background: #0f172a;
+  background: var(--lotus-primary);
   color: #ffffff;
 }
 

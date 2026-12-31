@@ -1,0 +1,89 @@
+@startuml
+title 12 - Sequence Diagram: Quản lý khách hàng, Tích điểm & Cấp tài khoản (CustomerController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Nhân viên / Quản lý" as Staff
+boundary "Customers UI" as UI
+control "CustomerController" as Ctrl
+control "CustomerService" as Svc
+control "PasswordEncoder" as Enc
+entity "CustomerRepository" as CustRepo
+entity "UserRepository" as UserRepo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Tra cứu khách hàng theo SĐT & Tạo mới (POS / Lễ tân)
+    Staff -> UI: Nhập số điện thoại khách hàng
+    activate UI
+    UI -> Ctrl: GET /api/customers/phone/{phone}
+    activate Ctrl
+    Ctrl -> Svc: getByPhone(phone)
+    activate Svc
+    Svc -> CustRepo: findByPhone(phone)
+    activate CustRepo
+    CustRepo -> DB: SELECT * FROM customers WHERE phone = ?
+    DB --> CustRepo: Customer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+    Svc --> Ctrl: CustomerResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Staff: Hiển thị thông tin & điểm tích lũy
+    deactivate UI
+
+else Cộng / Trừ điểm tích lũy (POST /api/customers/{id}/points)
+    Staff -> UI: Thực hiện điều chỉnh điểm khách hàng
+    activate UI
+    UI -> Ctrl: POST /api/customers/{id}/points\n(PointsAdjustmentRequest)
+    activate Ctrl
+    Ctrl -> Svc: adjustPoints(id, points, reason)
+    activate Svc
+    Svc -> CustRepo: findById(id)
+    activate CustRepo
+    CustRepo -> DB: SELECT * FROM customers WHERE id = ?
+    DB --> CustRepo: Customer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+    Svc -> Svc: Cập nhật loyaltyPoints & hạng thành viên (tier)
+    Svc -> CustRepo: save(customer)
+    activate CustRepo
+    CustRepo -> DB: UPDATE customers SET loyalty_points = ?
+    DB --> CustRepo: savedCustomer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+    Svc --> Ctrl: CustomerResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Staff: Cập nhật điểm thành công
+    deactivate UI
+
+else Cấp tài khoản đăng nhập cho khách hàng (POST /api/customers/{id}/account)
+    Staff -> UI: Nhấn "Cấp tài khoản" cho khách hàng
+    activate UI
+    UI -> Ctrl: POST /api/customers/{id}/account\n(CustomerAccountRequest)
+    activate Ctrl
+    Ctrl -> Svc: createAccountForCustomer(id, request)
+    activate Svc
+    Svc -> CustRepo: findById(id)
+    Svc -> Enc: encode(password)
+    Svc -> UserRepo: save(User[role=CUSTOMER])
+    activate UserRepo
+    UserRepo -> DB: INSERT INTO users
+    DB --> UserRepo: savedUser
+    UserRepo --> Svc: User
+    deactivate UserRepo
+    Svc -> CustRepo: save(customer[user=savedUser])
+    Svc --> Ctrl: CustomerResponse
+    deactivate Svc
+    Ctrl --> UI: 201 Created
+    deactivate Ctrl
+    UI --> Staff: Đã liên kết tài khoản đăng nhập cho khách
+    deactivate UI
+end
+@enduml

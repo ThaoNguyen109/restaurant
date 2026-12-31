@@ -38,15 +38,17 @@ public class UserService {
     );
 
     @Transactional(readOnly = true)
-    public Page<UserResponse> searchUsers(String keyword, String role, String status, int page, int size) {
+    public Page<UserResponse> searchUsers(String keyword, String role, String status, String group, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return userRepository.searchUsers(keyword, role, status, pageable)
+        String normalizedGroup = (group != null && !group.isBlank()) ? group.trim().toUpperCase() : null;
+        return userRepository.searchUsers(keyword, role, status, normalizedGroup, pageable)
                 .map(UserResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers(String keyword, String role, String status) {
-        return userRepository.searchUsersAll(keyword, role, status)
+    public List<UserResponse> getAllUsers(String keyword, String role, String status, String group) {
+        String normalizedGroup = (group != null && !group.isBlank()) ? group.trim().toUpperCase() : null;
+        return userRepository.searchUsersAll(keyword, role, status, normalizedGroup)
                 .stream()
                 .map(UserResponse::from)
                 .collect(Collectors.toList());
@@ -59,14 +61,32 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserStatsResponse getUserStats() {
-        long total = userRepository.count();
-        long active = userRepository.countByStatus("ACTIVE");
-        long inactive = userRepository.countByStatus("INACTIVE");
-        long locked = userRepository.countByStatus("LOCKED");
+    public UserStatsResponse getUserStats(String group) {
+        String normalizedGroup = (group != null && !group.isBlank()) ? group.trim().toUpperCase() : null;
+        long total;
+        long active;
+        long inactive;
+        long locked;
+
+        if ("CUSTOMER".equals(normalizedGroup)) {
+            total = userRepository.countByRole("CUSTOMER");
+            active = userRepository.countByStatusAndRole("ACTIVE", "CUSTOMER");
+            inactive = userRepository.countByStatusAndRole("INACTIVE", "CUSTOMER");
+            locked = userRepository.countByStatusAndRole("LOCKED", "CUSTOMER");
+        } else if ("STAFF".equals(normalizedGroup)) {
+            total = userRepository.countByRoleNot("CUSTOMER");
+            active = userRepository.countByStatusAndRoleNot("ACTIVE", "CUSTOMER");
+            inactive = userRepository.countByStatusAndRoleNot("INACTIVE", "CUSTOMER");
+            locked = userRepository.countByStatusAndRoleNot("LOCKED", "CUSTOMER");
+        } else {
+            total = userRepository.count();
+            active = userRepository.countByStatus("ACTIVE");
+            inactive = userRepository.countByStatus("INACTIVE");
+            locked = userRepository.countByStatus("LOCKED");
+        }
 
         Map<String, Long> countByRole = new LinkedHashMap<>();
-        for (String r : List.of("ADMIN", "MANAGER", "CHEF", "WAITER", "CASHIER", "RECEPTIONIST", "STAFF")) {
+        for (String r : List.of("ADMIN", "MANAGER", "CHEF", "WAITER", "CASHIER", "RECEPTIONIST", "STAFF", "CUSTOMER")) {
             countByRole.put(r, userRepository.countByRole(r));
         }
 

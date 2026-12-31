@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
 import AdminFilterCard from '../../components/admin/AdminFilterCard'
+import StatCard, { StatGrid } from '../../components/admin/StatCard'
 import '../../styles/pages/admin/OrdersPage.css'
 import {
   getAllOrders,
@@ -250,10 +251,15 @@ export default function OrdersPage() {
       }
     >
       <div className="orders-page">
-        {/* ── 1. METRIC CARDS (Giữ 3 thẻ: Tổng đơn, Đã hoàn tất, Doanh thu) ── */}
-        <div className="ord-metrics-grid" style={{ marginBottom: 16 }}>
-          <div
-            className={`ord-metric-card${startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'ALL' ? ' active' : ''}`}
+        {/* ── 1. METRIC CARDS (3 Independent Lotus Cards) ─────────── */}
+        <StatGrid columns={3}>
+          <StatCard
+            title="Tổng đơn hôm nay"
+            value={stats.totalOrdersToday || 0}
+            description="Tất cả đơn phát sinh trong ngày"
+            variant="blue"
+            tooltip="Bấm để lọc đơn hôm nay / xem tất cả"
+            active={startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'ALL'}
             onClick={() => {
               if (startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'ALL') {
                 setStartDate('')
@@ -264,18 +270,23 @@ export default function OrdersPage() {
                 setStatusFilter('ALL')
               }
             }}
-            title="Bấm để lọc đơn hôm nay / xem tất cả"
-          >
-            <div className="ord-metric-head">
-              <span className="ord-metric-label">Tổng đơn hôm nay</span>
-              <span className="ord-metric-badge neutral">Hôm nay</span>
-            </div>
-            <div className="ord-metric-value">{stats.totalOrdersToday || 0}</div>
-            <div className="ord-metric-sub">Tất cả đơn phát sinh trong ngày</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                <path d="M8 7h8" />
+                <path d="M8 11h8" />
+                <path d="M8 15h5" />
+              </svg>
+            }
+          />
 
-          <div
-            className={`ord-metric-card${startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'COMPLETED' ? ' active' : ''}`}
+          <StatCard
+            title="Đã hoàn tất hôm nay"
+            value={stats.completedOrdersToday || 0}
+            description="Đơn đã hoàn thành và thanh toán"
+            variant="green"
+            tooltip="Bấm để lọc đơn đã hoàn tất hôm nay"
+            active={startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'COMPLETED'}
             onClick={() => {
               if (startDate === getTodayString() && endDate === getTodayString() && statusFilter === 'COMPLETED') {
                 setStartDate('')
@@ -287,27 +298,27 @@ export default function OrdersPage() {
                 setStatusFilter('COMPLETED')
               }
             }}
-            title="Bấm để lọc đơn đã hoàn tất hôm nay"
-          >
-            <div className="ord-metric-head">
-              <span className="ord-metric-label">Đã hoàn tất hôm nay</span>
-              <span className="ord-metric-badge success">Thành công</span>
-            </div>
-            <div className="ord-metric-value text-emerald">{stats.completedOrdersToday || 0}</div>
-            <div className="ord-metric-sub">Đơn đã hoàn thành và thanh toán</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            }
+          />
 
-          <div className="ord-metric-card revenue">
-            <div className="ord-metric-head">
-              <span className="ord-metric-label">Doanh thu hôm nay</span>
-              <span className="ord-metric-badge dark">Doanh số</span>
-            </div>
-            <div className="ord-metric-value text-dark money">
-              {formatCurrency(stats.revenueToday)}
-            </div>
-            <div className="ord-metric-sub">Doanh thu tạm tính từ các đơn hôm nay</div>
-          </div>
-        </div>
+          <StatCard
+            title="Doanh thu hôm nay"
+            value={formatCurrency(stats.revenueToday)}
+            description="Doanh thu tạm tính từ các đơn hôm nay"
+            variant="green"
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+            }
+          />
+        </StatGrid>
 
         {/* ── UNIFIED FILTER CARD ── */}
         <AdminFilterCard
@@ -322,6 +333,21 @@ export default function OrdersPage() {
           }}
           hasActiveFilters={Boolean(searchTerm || statusFilter !== 'ALL' || startDate || endDate)}
           totalResults={orders.length}
+          extraChips={
+            startDate || endDate
+              ? [
+                  {
+                    key: 'dateRange',
+                    label: 'Thời gian',
+                    valueLabel: `${startDate || '...'} → ${endDate || '...'}`,
+                    onRemove: () => {
+                      setStartDate('')
+                      setEndDate('')
+                    },
+                  },
+                ]
+              : []
+          }
           filters={[
             {
               id: 'status',
@@ -389,7 +415,7 @@ export default function OrdersPage() {
                   <th style={{ width: '130px' }}>Mã đơn &amp; Bàn</th>
                   <th style={{ width: '150px' }}>Thời gian</th>
                   <th>Danh sách món</th>
-                  <th style={{ width: '130px' }}>Tổng tiền</th>
+                  <th className="ord-col-right" style={{ width: '130px' }}>Tổng tiền</th>
                   <th style={{ width: '150px' }}>Trạng thái</th>
                   <th style={{ width: '170px', textAlign: 'right' }}>Thao tác</th>
                 </tr>
@@ -432,14 +458,15 @@ export default function OrdersPage() {
                       <td>
                         <div className="ord-items-cell">
                           <div className="ord-items-tags">
-                            {items.slice(0, 3).map((it, idx) => (
-                              <span key={idx} className="ord-item-pill">
-                                <strong className="ord-item-qty">{it.quantity}×</strong>
+                            {items.slice(0, 2).map((it, idx) => (
+                              <span key={idx} className="ord-item-inline">
+                                <strong className="ord-item-qty">{it.quantity}×</strong>{' '}
                                 <span className="ord-item-name">{it.itemName || it.menuItemName || it.comboName}</span>
+                                {idx < Math.min(items.length, 2) - 1 && <span className="ord-item-sep">·</span>}
                               </span>
                             ))}
-                            {items.length > 3 && (
-                              <span className="ord-item-more">+{items.length - 3} món khác</span>
+                            {items.length > 2 && (
+                              <span className="ord-item-more">+{items.length - 2} món</span>
                             )}
                             {items.length === 0 && (
                               <span className="ord-item-empty">Chưa chọn món</span>
@@ -454,7 +481,7 @@ export default function OrdersPage() {
                       </td>
 
                       {/* Cột 4: Tổng tiền */}
-                      <td>
+                      <td className="ord-col-right">
                         <div className="ord-price-cell">
                           <span className="ord-price-amount">{formatCurrency(order.totalAmount)}</span>
                           <span className="ord-item-count">{items.length} món</span>
@@ -470,9 +497,10 @@ export default function OrdersPage() {
                           <select
                             className="ord-quick-status-select"
                             value={order.status}
+                            aria-label={`Đổi trạng thái đơn #${order.id}`}
                             onClick={e => e.stopPropagation()}
                             onChange={e => handleOrderStatusChange(order.id, e.target.value)}
-                            title="Đổi nhanh trạng thái"
+                            title="Cập nhật trạng thái đơn"
                           >
                             <option value="PENDING">Chờ xác nhận</option>
                             <option value="CONFIRMED">Đã nhận đơn</option>

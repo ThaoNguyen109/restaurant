@@ -1,0 +1,117 @@
+@startuml
+title 02 - Sequence Diagram: Quản lý tài khoản nhân viên (UserController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Admin" as Admin
+boundary "Admin UI\n(UsersPage)" as UI
+control "UserController" as Ctrl
+control "UserService" as Svc
+control "PasswordEncoder" as Enc
+entity "UserRepository" as Repo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Xem danh sách & Thống kê nhân viên
+    Admin -> UI: Mở trang Quản lý nhân viên
+    activate UI
+    UI -> Ctrl: GET /api/users?role&status&search\n& GET /api/users/stats
+    activate Ctrl
+    Ctrl -> Svc: getUsers(...) / getStats()
+    activate Svc
+    Svc -> Repo: findAll / count queries
+    activate Repo
+    Repo -> DB: SELECT * FROM users ...
+    DB --> Repo: List<User>
+    Repo --> Svc: List<User>
+    deactivate Repo
+    Svc --> Ctrl: List<UserResponse> / Stats
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Admin: Hiển thị bảng nhân viên & thống kê
+    deactivate UI
+
+else Tạo tài khoản nhân viên mới
+    Admin -> UI: Nhập thông tin & chọn Role
+    activate UI
+    UI -> Ctrl: POST /api/users\n(UserRequest)
+    activate Ctrl
+    Ctrl -> Svc: createUser(request)
+    activate Svc
+    Svc -> Repo: existsByUsername(username)
+    activate Repo
+    Repo -> DB: SELECT COUNT(*) FROM users
+    DB --> Repo: boolean
+    Repo --> Svc: boolean
+    deactivate Repo
+
+    alt Username đã tồn tại
+        Svc --> Ctrl: throw RuntimeException
+        Ctrl --> UI: 400 Bad Request
+        UI --> Admin: Báo lỗi trùng tên đăng nhập
+    else Hợp lệ
+        Svc -> Enc: encode(request.password)
+        activate Enc
+        Enc --> Svc: hashedPassword
+        deactivate Enc
+        Svc -> Repo: save(User)
+        activate Repo
+        Repo -> DB: INSERT INTO users
+        DB --> Repo: savedUser
+        Repo --> Svc: User
+        deactivate Repo
+        Svc --> Ctrl: UserResponse
+        Ctrl --> UI: 201 Created
+        UI --> Admin: Thêm nhân viên thành công
+    end
+    deactivate Svc
+    deactivate Ctrl
+    deactivate UI
+
+else Khóa / Mở khóa hoặc Đặt lại mật khẩu
+    Admin -> UI: Nhấn Khóa/Mở khóa hoặc Đổi mật khẩu
+    activate UI
+    opt Cập nhật trạng thái (PATCH /api/users/{id}/status)
+        UI -> Ctrl: PATCH /api/users/{id}/status
+        activate Ctrl
+        Ctrl -> Svc: updateStatus(id, status)
+        activate Svc
+        Svc -> Repo: findById(id) & save(user)
+        activate Repo
+        Repo -> DB: UPDATE users SET status = ?
+        DB --> Repo: updatedUser
+        Repo --> Svc: User
+        deactivate Repo
+        Svc --> Ctrl: UserResponse
+        deactivate Svc
+        Ctrl --> UI: 200 OK
+        deactivate Ctrl
+    end
+    opt Đặt lại mật khẩu (PATCH /api/users/{id}/password)
+        UI -> Ctrl: PATCH /api/users/{id}/password
+        activate Ctrl
+        Ctrl -> Svc: resetPassword(id, newPassword)
+        activate Svc
+        Svc -> Enc: encode(newPassword)
+        activate Enc
+        Enc --> Svc: hashedPassword
+        deactivate Enc
+        Svc -> Repo: save(user)
+        activate Repo
+        Repo -> DB: UPDATE users SET password = ?
+        DB --> Repo: updatedUser
+        Repo --> Svc: User
+        deactivate Repo
+        Svc --> Ctrl: 200 OK
+        deactivate Svc
+        Ctrl --> UI: 200 OK
+        deactivate Ctrl
+    end
+    UI --> Admin: Cập nhật thành công
+    deactivate UI
+end
+@enduml

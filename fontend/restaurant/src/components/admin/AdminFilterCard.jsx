@@ -3,11 +3,9 @@ import '../../styles/components/AdminFilterCard.css'
 
 /**
  * 1. FILTER DROPDOWN PILL
- * Displays a pill button: "[Label]: [Selected Option] (Count) ⌵"
- * Opens a stylish dropdown menu on click.
+ * Displays a unified 42px filter select: "[Label]: [Selected Option] (Count) ▾"
  */
 export function FilterDropdownPill({
-  id,
   label,
   value,
   onChange,
@@ -19,7 +17,6 @@ export function FilterDropdownPill({
   const [isOpen, setIsOpen] = useState(false)
   const pillRef = useRef(null)
 
-  // Close on outside click
   useEffect(() => {
     if (!isOpen) return
     const handleClickOutside = (e) => {
@@ -27,15 +24,20 @@ export function FilterDropdownPill({
         setIsOpen(false)
       }
     }
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setIsOpen(false)
+    }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [isOpen])
 
-  // Find active option
-  const selectedOption = options.find((opt) => String(opt.value) === String(value)) || options[0] || {
-    value,
-    label: value,
-  }
+  const selectedOption =
+    options.find((opt) => String(opt.value) === String(value)) ||
+    options[0] || { value, label: value }
 
   const isDefault =
     value === defaultValue ||
@@ -56,6 +58,8 @@ export function FilterDropdownPill({
         className={`admin-filter-pill-btn ${!isDefault ? 'active' : ''} ${isOpen ? 'open' : ''}`}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         disabled={disabled}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
       >
         {icon && <span className="admin-filter-pill-icon">{icon}</span>}
         {label && <span className="admin-filter-pill-label">{label}:</span>}
@@ -68,7 +72,7 @@ export function FilterDropdownPill({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.4"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -77,13 +81,15 @@ export function FilterDropdownPill({
       </button>
 
       {isOpen && (
-        <div className="admin-filter-dropdown-menu">
+        <div className="admin-filter-dropdown-menu" role="listbox">
           {options.map((opt) => {
             const isSelected = String(opt.value) === String(value)
             return (
               <button
                 key={opt.value}
                 type="button"
+                role="option"
+                aria-selected={isSelected}
                 className={`admin-filter-dropdown-item ${isSelected ? 'selected' : ''}`}
                 onClick={() => handleSelect(opt.value)}
               >
@@ -101,7 +107,7 @@ export function FilterDropdownPill({
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
                   ) : (
-                    <span style={{ width: 14 }} />
+                    <span className="admin-filter-check-spacer" />
                   )}
                   <span>{opt.label}</span>
                 </div>
@@ -119,7 +125,7 @@ export function FilterDropdownPill({
 
 /**
  * 2. DATE RANGE PILL
- * Displays date range selection in a clean pill: "Từ: [date] → Đến: [date]"
+ * Displays date range selection in a unified 42px pill: "Từ: [date] → Đến: [date]"
  */
 export function FilterDateRangePill({
   startDate = '',
@@ -127,7 +133,7 @@ export function FilterDateRangePill({
   onStartDateChange,
   onEndDateChange,
   onClear,
-  label = 'Khoảng ngày',
+  label = 'Thời gian',
 }) {
   const hasValue = Boolean(startDate || endDate)
 
@@ -140,6 +146,7 @@ export function FilterDateRangePill({
         value={startDate}
         onChange={(e) => onStartDateChange?.(e.target.value)}
         title="Từ ngày"
+        aria-label="Từ ngày"
       />
       <span className="admin-filter-date-arrow">→</span>
       <input
@@ -148,6 +155,7 @@ export function FilterDateRangePill({
         value={endDate}
         onChange={(e) => onEndDateChange?.(e.target.value)}
         title="Đến ngày"
+        aria-label="Đến ngày"
       />
       {hasValue && (
         <button
@@ -159,6 +167,7 @@ export function FilterDateRangePill({
             onClear?.()
           }}
           title="Xóa khoảng ngày"
+          aria-label="Xóa khoảng ngày"
         >
           ✕
         </button>
@@ -180,8 +189,8 @@ export function FilterSegmentedPill({ options = [], value, onChange }) {
           className={`admin-filter-segmented-btn ${value === opt.value ? 'active' : ''}`}
           onClick={() => onChange?.(opt.value)}
         >
-          {opt.icon && <span style={{ marginRight: 4 }}>{opt.icon}</span>}
-          {opt.label}
+          {opt.icon && <span className="admin-filter-seg-icon">{opt.icon}</span>}
+          <span>{opt.label}</span>
         </button>
       ))}
     </div>
@@ -189,7 +198,48 @@ export function FilterSegmentedPill({ options = [], value, onChange }) {
 }
 
 /**
- * 4. MAIN ADMIN FILTER CARD
+ * 4. ACTIVE FILTER CHIPS BAR
+ */
+export function ActiveFilterChips({ chips = [], onReset, resetLabel = 'Xóa tất cả' }) {
+  if (!chips.length) return null
+
+  return (
+    <div className="admin-filter-chips-row" aria-label="Bộ lọc đang áp dụng">
+      <span className="admin-filter-chips-label">Đang lọc:</span>
+      <div className="admin-filter-chips-list">
+        {chips.map((chip) => (
+          <span key={chip.key} className="admin-filter-chip">
+            <span className="admin-filter-chip-text">
+              {chip.label}: <strong>{chip.valueLabel}</strong>
+            </span>
+            <button
+              type="button"
+              className="admin-filter-chip-remove"
+              onClick={chip.onRemove}
+              title={`Bỏ lọc ${chip.label}`}
+              aria-label={`Bỏ lọc ${chip.label}`}
+            >
+              ✕
+            </button>
+          </span>
+        ))}
+        {onReset && (
+          <button
+            type="button"
+            className="admin-filter-chips-clear-all"
+            onClick={onReset}
+          >
+            {resetLabel}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 5. MAIN ADMIN FILTER BAR
+ * Unified Search Bar + Filter Dropdowns + Advanced Filter Popover + Result Count + Active Chips
  */
 export default function AdminFilterCard({
   // Search
@@ -198,17 +248,24 @@ export default function AdminFilterCard({
   onSearchChange,
   onSearchClear,
 
-  // Array of filter configs:
-  // [{ id, label, value, onChange, defaultValue, options: [{ value, label, count }] }]
+  // Declarative filter dropdowns
   filters = [],
 
-  // Custom child elements (e.g. date range, segmented buttons)
+  // Optional extra active chips (e.g. date range)
+  extraChips = [],
+
+  // Optional advanced filter popover content
+  advancedContent = null,
+  advancedLabel = 'Bộ lọc nâng cao',
+  advancedCount = 0,
+
+  // Custom inline children (e.g. date range, segmented buttons)
   children,
 
   // Reset
   onReset,
   hasActiveFilters = false,
-  resetLabel = 'Xóa lọc',
+  resetLabel = 'Xóa tất cả',
 
   // Right-hand slots
   extraRight,
@@ -217,15 +274,28 @@ export default function AdminFilterCard({
   className = '',
   style = {},
 }) {
-  // Determine if there is any active filter or search text
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const advRef = useRef(null)
+
+  useEffect(() => {
+    if (!advancedOpen) return
+    const handleOutside = (e) => {
+      if (advRef.current && !advRef.current.contains(e.target)) {
+        setAdvancedOpen(false)
+      }
+    }
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setAdvancedOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [advancedOpen])
+
   const isSearchActive = Boolean(searchValue && searchValue.trim() !== '')
-  const anyFilterActive =
-    hasActiveFilters ||
-    isSearchActive ||
-    filters.some((f) => {
-      const def = f.defaultValue !== undefined ? f.defaultValue : 'ALL'
-      return f.value !== undefined && f.value !== null && f.value !== '' && f.value !== def
-    })
 
   const handleClearSearch = () => {
     if (onSearchClear) {
@@ -235,53 +305,90 @@ export default function AdminFilterCard({
     }
   }
 
+  // Build active filter chips automatically from non-default filters + search + extraChips
+  const derivedChips = []
+
+  if (isSearchActive) {
+    derivedChips.push({
+      key: '__search__',
+      label: 'Tìm kiếm',
+      valueLabel: searchValue.trim(),
+      onRemove: handleClearSearch,
+    })
+  }
+
+  filters.forEach((f, idx) => {
+    const def = f.defaultValue !== undefined ? f.defaultValue : 'ALL'
+    const isActive =
+      f.value !== undefined &&
+      f.value !== null &&
+      f.value !== '' &&
+      String(f.value) !== String(def)
+
+    if (isActive) {
+      const matched = (f.options || []).find((opt) => String(opt.value) === String(f.value))
+      derivedChips.push({
+        key: f.id || f.key || `filter-${idx}`,
+        label: f.label || 'Lọc',
+        valueLabel: matched ? matched.label : String(f.value),
+        onRemove: () => f.onChange?.(def),
+      })
+    }
+  })
+
+  extraChips.forEach((chip) => {
+    if (chip && chip.valueLabel) {
+      derivedChips.push(chip)
+    }
+  })
+
+  const anyFilterActive = hasActiveFilters || derivedChips.length > 0
+
   return (
     <div className={`admin-filter-card ${className}`} style={style}>
-      {/* ── TOP SEARCH ROW ── */}
-      <div className="admin-filter-search-row">
-        <span className="admin-filter-search-icon">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-        </span>
+      <div className="admin-filter-toolbar-row">
+        {/* ── SEARCH BAR (Left) ── */}
+        <div className="admin-filter-search-row">
+          <span className="admin-filter-search-icon" aria-hidden="true">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
 
-        <input
-          type="text"
-          className="admin-filter-search-input"
-          placeholder={searchPlaceholder}
-          value={searchValue}
-          onChange={(e) => onSearchChange?.(e.target.value)}
-        />
+          <input
+            type="text"
+            className="admin-filter-search-input"
+            placeholder={searchPlaceholder}
+            value={searchValue}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            aria-label={searchPlaceholder}
+          />
 
-        {isSearchActive && (
-          <button
-            type="button"
-            className="admin-filter-search-clear"
-            onClick={handleClearSearch}
-            title="Xóa tìm kiếm"
-          >
-            ✕
-          </button>
-        )}
-      </div>
+          {isSearchActive && (
+            <button
+              type="button"
+              className="admin-filter-search-clear"
+              onClick={handleClearSearch}
+              title="Xóa tìm kiếm"
+              aria-label="Xóa tìm kiếm"
+            >
+              ✕
+            </button>
+          )}
+        </div>
 
-      {/* ── SUBTLE DIVIDER ── */}
-      <div className="admin-filter-divider" />
-
-      {/* ── BOTTOM FILTERS ROW ── */}
-      <div className="admin-filter-bottom-row">
+        {/* ── DROPDOWN FILTERS & CONTROLS (Middle) ── */}
         <div className="admin-filter-pills-group">
-          {/* Render declarative filter pills */}
           {filters.map((f, idx) => (
             <FilterDropdownPill
               key={f.id || f.key || idx}
@@ -295,11 +402,55 @@ export default function AdminFilterCard({
             />
           ))}
 
-          {/* Render custom children (e.g. date picker, custom pills) */}
           {children}
 
-          {/* Reset button */}
-          {anyFilterActive && onReset && (
+          {advancedContent && (
+            <div className="admin-filter-adv-wrap" ref={advRef}>
+              <button
+                type="button"
+                className={`admin-filter-adv-btn ${advancedOpen || advancedCount > 0 ? 'active' : ''}`}
+                onClick={() => setAdvancedOpen((prev) => !prev)}
+                aria-expanded={advancedOpen}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <span>{advancedLabel}</span>
+                {advancedCount > 0 && (
+                  <span className="admin-filter-adv-badge">{advancedCount}</span>
+                )}
+              </button>
+
+              {advancedOpen && (
+                <div className="admin-filter-adv-popover">
+                  <div className="admin-filter-adv-body">{advancedContent}</div>
+                  <div className="admin-filter-adv-footer">
+                    {onReset && (
+                      <button
+                        type="button"
+                        className="admin-filter-adv-reset"
+                        onClick={() => {
+                          onReset()
+                          setAdvancedOpen(false)
+                        }}
+                      >
+                        Đặt lại
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="admin-filter-adv-apply"
+                      onClick={() => setAdvancedOpen(false)}
+                    >
+                      Áp dụng
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {anyFilterActive && onReset && derivedChips.length === 0 && (
             <button
               type="button"
               className="admin-filter-reset-btn"
@@ -312,23 +463,30 @@ export default function AdminFilterCard({
           )}
         </div>
 
-        {/* Right side info or extra actions */}
+        {/* ── RESULT COUNT & RIGHT SLOT (Right) ── */}
         {(extraRight || totalResults !== undefined) && (
           <div className="admin-filter-right-group">
             {totalResults !== undefined && (
               <span className="admin-filter-count-badge">
-                Tìm thấy <strong>{totalResults}</strong> kết quả
+                <strong>{totalResults}</strong> kết quả
               </span>
             )}
             {extraRight}
           </div>
         )}
       </div>
+
+      {/* ── ACTIVE FILTER CHIPS ── */}
+      <ActiveFilterChips
+        chips={derivedChips}
+        onReset={anyFilterActive ? onReset : undefined}
+        resetLabel={resetLabel}
+      />
     </div>
   )
 }
 
-// Attach subcomponents for composition
 AdminFilterCard.Pill = FilterDropdownPill
 AdminFilterCard.DateRange = FilterDateRangePill
 AdminFilterCard.Segmented = FilterSegmentedPill
+AdminFilterCard.ActiveChips = ActiveFilterChips

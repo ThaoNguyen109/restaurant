@@ -1,0 +1,91 @@
+@startuml
+title 03 - Sequence Diagram: Quản lý danh mục món ăn (CategoryController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Admin / Manager / Khách" as Actor
+boundary "Frontend UI" as UI
+control "CategoryController" as Ctrl
+control "CategoryService" as Svc
+entity "CategoryRepository" as Repo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Xem danh sách danh mục (Public)
+    Actor -> UI: Truy cập thực đơn / quản lý danh mục
+    activate UI
+    UI -> Ctrl: GET /api/categories
+    activate Ctrl
+    Ctrl -> Svc: getAllCategories()
+    activate Svc
+    Svc -> Repo: findAll()
+    activate Repo
+    Repo -> DB: SELECT * FROM categories
+    DB --> Repo: List<Category>
+    Repo --> Svc: List<Category>
+    deactivate Repo
+    Svc --> Ctrl: List<CategoryResponse>
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Actor: Hiển thị danh sách danh mục
+    deactivate UI
+
+else Thêm / Cập nhật danh mục (ADMIN, MANAGER)
+    Actor -> UI: Nhập tên, mô tả danh mục
+    activate UI
+    UI -> Ctrl: POST /api/categories\n(hoặc PUT /api/categories/{id})
+    activate Ctrl
+    Ctrl -> Svc: createCategory(request) / updateCategory(id, request)
+    activate Svc
+    opt Trường hợp cập nhật
+        Svc -> Repo: findById(id)
+        activate Repo
+        Repo -> DB: SELECT * FROM categories WHERE id = ?
+        DB --> Repo: Category
+        Repo --> Svc: Optional<Category>
+        deactivate Repo
+    end
+    Svc -> Repo: save(category)
+    activate Repo
+    Repo -> DB: INSERT / UPDATE categories
+    DB --> Repo: savedCategory
+    Repo --> Svc: Category
+    deactivate Repo
+    Svc --> Ctrl: CategoryResponse
+    deactivate Svc
+    Ctrl --> UI: 201 Created / 200 OK
+    deactivate Ctrl
+    UI --> Actor: Cập nhật danh mục thành công
+    deactivate UI
+
+else Xóa danh mục (ADMIN, MANAGER)
+    Actor -> UI: Chọn xóa danh mục
+    activate UI
+    UI -> Ctrl: DELETE /api/categories/{id}
+    activate Ctrl
+    Ctrl -> Svc: deleteCategory(id)
+    activate Svc
+    Svc -> Repo: findById(id)
+    activate Repo
+    Repo -> DB: SELECT * FROM categories WHERE id = ?
+    DB --> Repo: Category
+    Repo --> Svc: Optional<Category>
+    deactivate Repo
+    Svc -> Repo: delete(category)
+    activate Repo
+    Repo -> DB: DELETE FROM categories WHERE id = ?
+    DB --> Repo: void
+    Repo --> Svc: void
+    deactivate Repo
+    Svc --> Ctrl: void
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Actor: Đã xóa danh mục
+    deactivate UI
+end
+@enduml

@@ -1,0 +1,107 @@
+@startuml
+title 01 - Sequence Diagram: Xác thực & Đăng ký tài khoản (AuthController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Người dùng / Khách hàng" as User
+boundary "Frontend SPA\n(Login / Register)" as UI
+control "AuthController" as Ctrl
+control "AuthService" as Svc
+control "PasswordEncoder" as Enc
+control "JwtService" as Jwt
+entity "UserRepository" as UserRepo
+entity "CustomerRepository" as CustRepo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Luồng 1A: Đăng nhập (POST /api/auth/login)
+    User -> UI: Nhập username & password
+    activate UI
+    UI -> Ctrl: POST /api/auth/login\n(AuthRequest)
+    activate Ctrl
+    Ctrl -> Svc: login(request)
+    activate Svc
+    Svc -> UserRepo: findByUsername(username)
+    activate UserRepo
+    UserRepo -> DB: SELECT * FROM users WHERE username = ?
+    DB --> UserRepo: User entity
+    UserRepo --> Svc: Optional<User>
+    deactivate UserRepo
+
+    alt Không tìm thấy user hoặc tài khoản bị khóa
+        Svc --> Ctrl: throw RuntimeException
+        Ctrl --> UI: 400 Bad Request
+        UI --> User: Hiển thị lỗi đăng nhập
+    else Tìm thấy user hợp lệ
+        Svc -> Enc: matches(rawPassword, user.password)
+        activate Enc
+        Enc --> Svc: boolean (true/false)
+        deactivate Enc
+
+        alt Sai mật khẩu
+            Svc --> Ctrl: throw RuntimeException
+            Ctrl --> UI: 400 Bad Request
+            UI --> User: Thông báo sai mật khẩu
+        else Mật khẩu khớp
+            Svc -> Jwt: generateToken(user)
+            activate Jwt
+            Jwt --> Svc: jwtToken
+            deactivate Jwt
+            Svc --> Ctrl: AuthResponse(token, userInfo)
+            Ctrl --> UI: 200 OK (AuthResponse)
+            UI --> User: Lưu JWT & điều hướng theo Role
+        end
+    end
+    deactivate Svc
+    deactivate Ctrl
+    deactivate UI
+
+else Luồng 1B: Đăng ký tài khoản khách hàng (POST /api/auth/register-customer)
+    User -> UI: Điền thông tin đăng ký
+    activate UI
+    UI -> Ctrl: POST /api/auth/register-customer\n(CustomerRegisterRequest)
+    activate Ctrl
+    Ctrl -> Svc: registerCustomer(request)
+    activate Svc
+    Svc -> UserRepo: existsByUsername / existsByEmail
+    activate UserRepo
+    UserRepo -> DB: SELECT COUNT(*) FROM users
+    DB --> UserRepo: boolean
+    UserRepo --> Svc: boolean
+    deactivate UserRepo
+
+    Svc -> Enc: encode(password)
+    activate Enc
+    Enc --> Svc: encodedPassword
+    deactivate Enc
+
+    Svc -> UserRepo: save(User[role=CUSTOMER])
+    activate UserRepo
+    UserRepo -> DB: INSERT INTO users
+    DB --> UserRepo: savedUser
+    UserRepo --> Svc: User
+    deactivate UserRepo
+
+    Svc -> CustRepo: findByPhone / save(Customer)
+    activate CustRepo
+    CustRepo -> DB: INSERT/UPDATE customers
+    DB --> CustRepo: savedCustomer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+
+    Svc -> Jwt: generateToken(savedUser)
+    activate Jwt
+    Jwt --> Svc: jwtToken
+    deactivate Jwt
+
+    Svc --> Ctrl: AuthResponse(token, userInfo)
+    deactivate Svc
+    Ctrl --> UI: 201 Created (AuthResponse)
+    deactivate Ctrl
+    UI --> User: Đăng ký thành công & tự động đăng nhập
+    deactivate UI
+end
+@enduml

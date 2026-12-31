@@ -14,8 +14,10 @@ import com.restaurant.restaurant_management.repository.CustomerRepository;
 import com.restaurant.restaurant_management.repository.ReservationRepository;
 import com.restaurant.restaurant_management.repository.RestaurantTableRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -107,11 +109,15 @@ public class ReservationService {
     }
 
     // ── Tạo đặt bàn mới (khách hàng – không cần auth) ────────────
+    @Transactional
     public ReservationResponse createReservation(ReservationRequest request) {
         Reservation r = buildReservation(new Reservation(), request);
         String initialStatus = (request.getStatus() != null && !request.getStatus().isBlank())
                 ? request.getStatus() : "PENDING";
         r.setStatus(initialStatus);
+        if (r.getTable() != null && List.of("PENDING", "CONFIRMED").contains(initialStatus.toUpperCase())) {
+            validateNoTableConflict(r.getTable(), r.getReservationDate(), r.getReservationTime(), null);
+        }
         r.setCreatedAt(LocalDateTime.now());
         r.setUpdatedAt(LocalDateTime.now());
         Reservation saved = reservationRepository.save(r);
@@ -178,6 +184,7 @@ public class ReservationService {
     }
 
     // ── Cập nhật đặt bàn (admin / staff) ──────────────────────────
+    @Transactional
     public ReservationResponse updateReservation(Long id, ReservationRequest request) {
         Reservation r = reservationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đặt bàn với ID: " + id));
@@ -194,6 +201,9 @@ public class ReservationService {
 
         String newStatus = r.getStatus();
         RestaurantTable newTable = r.getTable();
+        if (newTable != null && List.of("PENDING", "CONFIRMED").contains(newStatus.toUpperCase())) {
+            validateNoTableConflict(newTable, r.getReservationDate(), r.getReservationTime(), r.getId());
+        }
 
         // Đồng bộ trạng thái bàn nếu bàn cũ thay đổi
         if (oldTable != null && (newTable == null || !oldTable.getId().equals(newTable.getId()))) {
@@ -222,11 +232,18 @@ public class ReservationService {
     }
 
     // ── Cập nhật nhanh trạng thái ─────────────────────────────────
+    @Transactional
     public ReservationResponse updateStatus(Long id, ReservationStatusRequest request) {
         Reservation r = reservationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đặt bàn với ID: " + id));
 
         String newStatus = request.getStatus();
+        if ("CONFIRMED".equalsIgnoreCase(newStatus) && r.getTable() != null) {
+            RestaurantTable lockedTable = restaurantTableRepository.findByIdWithLock(r.getTable().getId())
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bàn với ID: " + r.getTable().getId()));
+            validateNoTableConflict(lockedTable, r.getReservationDate(), r.getReservationTime(), r.getId());
+            r.setTable(lockedTable);
+        }
         r.setStatus(newStatus);
         r.setUpdatedAt(LocalDateTime.now());
 
@@ -282,6 +299,7 @@ public class ReservationService {
     }
 
     // ── Xoá đặt bàn (admin) ───────────────────────────────────────
+    @Transactional
     public void deleteReservation(Long id) {
         Reservation r = reservationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đặt bàn với ID: " + id));
@@ -338,9 +356,9 @@ public class ReservationService {
             r.setReservationTime(LocalTime.parse(timeStr));
         }
 
-        // Gán bàn (tuỳ chọn)
+        // Gán bàn (tuỳ chọn) - dùng Pessimistic Write Lock để tránh 2 người đặt trùng 1 bàn cùng lúc
         if (request.getTableId() != null) {
-            RestaurantTable table = restaurantTableRepository.findById(request.getTableId())
+            RestaurantTable table = restaurantTableRepository.findByIdWithLock(request.getTableId())
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy bàn với ID: " + request.getTableId()));
             r.setTable(table);
         } else {
@@ -366,6 +384,28 @@ public class ReservationService {
         }
 
         return r;
+    }
+
+    private void validateNoTableConflict(RestaurantTable table, LocalDate date, LocalTime time, Long excludeReservationId) {
+        if (table == null || date == null || time == null) {
+            return;
+        }
+        List<Reservation> existingList = reservationRepository.findConflictingReservations(table.getId(), date);
+        for (Reservation existing : existingList) {
+            if (excludeReservationId != null && excludeReservationId.equals(existing.getId())) {
+                continue;
+            }
+            if (existing.getReservationTime() != null) {
+                long diffMinutes = Math.abs(Duration.between(existing.getReservationTime(), time).toMinutes());
+                if (diffMinutes < 120) {
+                    throw new IllegalStateException(
+                            "Bàn số " + table.getTableNumber() + " đã có lịch đặt trước vào lúc "
+                                    + existing.getReservationTime() + " ngày " + date
+                                    + ". Vui lòng chọn bàn hoặc khung giờ khác."
+                    );
+                }
+            }
+        }
     }
 
     private boolean isReservationForTodayActive(Reservation r) {

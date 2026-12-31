@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AdminLayout from '../../components/admin/AdminLayout'
 import AdminFilterCard from '../../components/admin/AdminFilterCard'
+import StatCard, { StatGrid } from '../../components/admin/StatCard'
 import '../../styles/pages/admin/TablesPage.css'
 import {
   getAllTables,
@@ -212,68 +213,87 @@ export default function TablesPage() {
       }
     >
       <div className="tables-admin-page">
-        {/* ── 1. METRIC CARDS ────────────────────────────────────── */}
-        <div className="tbl-metrics-grid" style={{ marginBottom: 16 }}>
-          <div
-            className={`tbl-metric-card${filterStatus === 'ALL' ? ' active' : ''}`}
+        {/* ── 1. METRIC CARDS (5 Independent Lotus Cards) ─────────── */}
+        <StatGrid columns={5}>
+          <StatCard
+            title="Tổng số bàn"
+            value={stats.all}
+            description="Toàn bộ bàn trong hệ thống"
+            variant="green"
+            active={filterStatus === 'ALL'}
             onClick={() => setFilterStatus('ALL')}
-          >
-            <div className="tbl-metric-head">
-              <span className="tbl-metric-label">Tổng số bàn</span>
-              <span className="tbl-metric-pill neutral">Tất cả</span>
-            </div>
-            <div className="tbl-metric-val">{stats.all}</div>
-            <div className="tbl-metric-sub">Toàn bộ bàn trong hệ thống</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="4" width="16" height="12" rx="2" />
+                <line x1="6" y1="16" x2="6" y2="20" />
+                <line x1="18" y1="16" x2="18" y2="20" />
+                <line x1="4" y1="10" x2="20" y2="10" />
+              </svg>
+            }
+          />
 
-          <div
-            className={`tbl-metric-card${filterStatus === 'AVAILABLE' ? ' active' : ''}`}
+          <StatCard
+            title="Bàn đang trống"
+            value={stats.available}
+            description="Sẵn sàng đón tiếp khách mới"
+            variant="green"
+            active={filterStatus === 'AVAILABLE'}
             onClick={() => setFilterStatus(filterStatus === 'AVAILABLE' ? 'ALL' : 'AVAILABLE')}
-          >
-            <div className="tbl-metric-head">
-              <span className="tbl-metric-label">Bàn đang trống</span>
-              <span className="tbl-metric-pill success">Sẵn sàng</span>
-            </div>
-            <div className="tbl-metric-val text-emerald">{stats.available}</div>
-            <div className="tbl-metric-sub">Sẵn sàng đón tiếp khách mới</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            }
+          />
 
-          <div
-            className={`tbl-metric-card${filterStatus === 'OCCUPIED' ? ' active' : ''}`}
+          <StatCard
+            title="Đang có khách"
+            value={stats.occupied}
+            description="Đang phục vụ ẩm thực tại bàn"
+            variant="blue"
+            active={filterStatus === 'OCCUPIED'}
             onClick={() => setFilterStatus(filterStatus === 'OCCUPIED' ? 'ALL' : 'OCCUPIED')}
-          >
-            <div className="tbl-metric-head">
-              <span className="tbl-metric-label">Đang có khách</span>
-              <span className="tbl-metric-pill info">Đang dùng</span>
-            </div>
-            <div className="tbl-metric-val text-blue">{stats.occupied}</div>
-            <div className="tbl-metric-sub">Đang phục vụ ẩm thực tại bàn</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                <path d="M7 2v20" />
+                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+              </svg>
+            }
+          />
 
-          <div
-            className={`tbl-metric-card${filterStatus === 'RESERVED' ? ' active' : ''}`}
+          <StatCard
+            title="Đã đặt trước"
+            value={stats.reserved}
+            description="Đã xác nhận đặt chỗ hẹn giờ"
+            variant="warning"
+            active={filterStatus === 'RESERVED'}
             onClick={() => setFilterStatus(filterStatus === 'RESERVED' ? 'ALL' : 'RESERVED')}
-          >
-            <div className="tbl-metric-head">
-              <span className="tbl-metric-label">Đã đặt trước</span>
-              <span className="tbl-metric-pill warning">Giữ chỗ</span>
-            </div>
-            <div className="tbl-metric-val text-amber">{stats.reserved}</div>
-            <div className="tbl-metric-sub">Đã xác nhận đặt chỗ hẹn giờ</div>
-          </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            }
+          />
 
-          <div
-            className={`tbl-metric-card${filterStatus === 'MAINTENANCE' ? ' active' : ''}`}
+          <StatCard
+            title="Bảo trì / Tạm ngưng"
+            value={stats.maintenance}
+            description="Đang sửa chữa hoặc dọn dẹp"
+            variant="neutral"
+            active={filterStatus === 'MAINTENANCE'}
             onClick={() => setFilterStatus(filterStatus === 'MAINTENANCE' ? 'ALL' : 'MAINTENANCE')}
-          >
-            <div className="tbl-metric-head">
-              <span className="tbl-metric-label">Bảo trì / Tạm ngưng</span>
-              <span className="tbl-metric-pill dark">Bảo trì</span>
-            </div>
-            <div className="tbl-metric-val text-slate">{stats.maintenance}</div>
-            <div className="tbl-metric-sub">Đang sửa chữa hoặc dọn dẹp</div>
-          </div>
-        </div>
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+              </svg>
+            }
+          />
+        </StatGrid>
 
         {/* ── UNIFIED FILTER CARD ── */}
         <AdminFilterCard

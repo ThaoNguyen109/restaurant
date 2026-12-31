@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/admin/AdminLayout'
 import AdminFilterCard from '../../components/admin/AdminFilterCard'
 import '../../styles/pages/admin/MenuManagement.css'
@@ -8,6 +9,7 @@ import {
   updateMenuItem,
   updateMenuItemStatus,
   deleteMenuItem,
+  generateMenuItemDescription,
 } from '../../services/menuItemService'
 import {
   getAllCategories,
@@ -24,15 +26,29 @@ import {
 import { getImageFullUrl } from '../../services/apiClient'
 
 function MenuPage() {
+  const [searchParams] = useSearchParams()
+  const validTabs = ['items', 'categories', 'combos']
+  const tabParam = searchParams.get('tab')
+  const initialTab = validTabs.includes(tabParam) ? tabParam : 'items'
+
   // viewMode: 'list' (danh sách) | 'item-form' (form món) | 'category-form' (form danh mục) | 'combo-form' (form combo)
   const [viewMode, setViewMode] = useState('list')
-  const [activeTab, setActiveTab] = useState('items') // 'items' | 'categories' | 'combos'
+  const [activeTab, setActiveTab] = useState(initialTab) // 'items' | 'categories' | 'combos'
+
+  useEffect(() => {
+    const nextTab = searchParams.get('tab')
+    if (nextTab && validTabs.includes(nextTab)) {
+      setActiveTab(nextTab)
+      setViewMode('list')
+    }
+  }, [searchParams])
 
   // Dữ liệu
   const [menuItems, setMenuItems] = useState([])
   const [categories, setCategories] = useState([])
   const [combos, setCombos] = useState([])
   const [loading, setLoading] = useState(false)
+  const [isGeneratingDesc, setIsGeneratingDesc] = useState(false)
 
   // Bộ lọc Món ăn
   const [filterCategory, setFilterCategory] = useState('')
@@ -133,6 +149,30 @@ function MenuPage() {
       loadData()
     }
   }, [viewMode, filterCategory, filterStatus, searchKeyword])
+
+  const handleGenerateDescription = async () => {
+    if (!itemFormData.name || !itemFormData.name.trim()) {
+      showToast('Vui lòng nhập tên món ăn trước khi dùng AI viết mô tả', 'error')
+      return
+    }
+    setIsGeneratingDesc(true)
+    try {
+      const selectedCat = categories.find((c) => String(c.id) === String(itemFormData.categoryId))
+      const res = await generateMenuItemDescription({
+        name: itemFormData.name.trim(),
+        mainIngredients: itemFormData.mainIngredients?.trim() || '',
+        categoryName: selectedCat?.name || '',
+      })
+      if (res.description) {
+        setItemFormData((prev) => ({ ...prev, description: res.description }))
+        showToast(res.usedGemini ? 'AI Gemini đã viết xong mô tả món ăn ✨' : 'Đã tạo mô tả gợi ý cho món ăn ✨', 'success')
+      }
+    } catch (err) {
+      showToast(err.message || 'Lỗi khi tạo mô tả bằng AI', 'error')
+    } finally {
+      setIsGeneratingDesc(false)
+    }
+  }
 
   // --- XỬ LÝ FORM MÓN ĂN ---
 
@@ -662,12 +702,34 @@ function MenuPage() {
               ? editingCombo
                 ? 'Chỉnh sửa Combo'
                 : 'Thêm Combo mới'
-              : 'Quản lý thực đơn & danh mục'
+              : activeTab === 'categories'
+                ? 'Quản lý danh mục'
+                : activeTab === 'combos'
+                  ? 'Quản lý Combo'
+                  : 'Quản lý món ăn'
       }
       subtitle="Thực đơn"
       actions={
-        viewMode === 'list' ? null : (
-          <button className="btn-secondary" onClick={() => setViewMode('list')}>
+        viewMode === 'list' ? (
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={
+              activeTab === 'categories'
+                ? handleOpenCreateCategory
+                : activeTab === 'combos'
+                  ? handleOpenCreateCombo
+                  : handleOpenCreateItem
+            }
+          >
+            {activeTab === 'categories'
+              ? '+ Thêm danh mục mới'
+              : activeTab === 'combos'
+                ? '+ Thêm combo mới'
+                : '+ Thêm món ăn mới'}
+          </button>
+        ) : (
+          <button type="button" className="btn-secondary" onClick={() => setViewMode('list')}>
             ← Quay lại danh sách
           </button>
         )
@@ -774,7 +836,18 @@ function MenuPage() {
                     </div>
 
                     <div className="form-group-large">
-                      <label>Mô tả món ăn</label>
+                      <div className="desc-label-row">
+                        <label>Mô tả món ăn</label>
+                        <button
+                          type="button"
+                          className="ai-generate-btn"
+                          onClick={handleGenerateDescription}
+                          disabled={isGeneratingDesc || !itemFormData.name.trim()}
+                          title="Nhập tên món và nguyên liệu chính rồi bấm để AI tự viết mô tả"
+                        >
+                          {isGeneratingDesc ? '⏳ Đang viết...' : '✨ AI viết mô tả'}
+                        </button>
+                      </div>
                       <textarea
                         rows="4"
                         placeholder="Mô tả hương vị đặc trưng, độ cay hoặc lưu ý khi phục vụ..."
@@ -1338,34 +1411,6 @@ function MenuPage() {
             ======================================================== */}
         {viewMode === 'list' && (
           <>
-            {/* TABS CHUYỂN ĐỔI */}
-            <div className="admin-underline-tabs" style={{ marginBottom: 20 }}>
-              <button
-                type="button"
-                className={`admin-line-tab ${activeTab === 'categories' ? 'active' : ''}`}
-                onClick={() => setActiveTab('categories')}
-              >
-                <span>Quản lý danh mục</span>
-                <span className="admin-tab-count">{totalCategories}</span>
-              </button>
-              <button
-                type="button"
-                className={`admin-line-tab ${activeTab === 'items' ? 'active' : ''}`}
-                onClick={() => setActiveTab('items')}
-              >
-                <span>Danh sách món ăn</span>
-                <span className="admin-tab-count">{totalItems}</span>
-              </button>
-              <button
-                type="button"
-                className={`admin-line-tab ${activeTab === 'combos' ? 'active' : ''}`}
-                onClick={() => setActiveTab('combos')}
-              >
-                <span>Quản lý Combo</span>
-                <span className="admin-tab-count">{totalCombos}</span>
-              </button>
-            </div>
-
             {/* TAB 1: MÓN ĂN */}
             {activeTab === 'items' && (
               <>
@@ -1409,11 +1454,6 @@ function MenuPage() {
                       ],
                     },
                   ]}
-                  extraRight={
-                    <button className="primary-btn" onClick={handleOpenCreateItem} style={{ height: 38 }}>
-                      + Thêm món ăn mới
-                    </button>
-                  }
                 />
 
                 <div className="table-card">
@@ -1577,11 +1617,6 @@ function MenuPage() {
                       ],
                     },
                   ]}
-                  extraRight={
-                    <button className="primary-btn" onClick={handleOpenCreateCombo} style={{ height: 38 }}>
-                      + Thêm combo mới
-                    </button>
-                  }
                 />
 
                 <div className="table-card">
@@ -1770,11 +1805,6 @@ function MenuPage() {
                       ],
                     },
                   ]}
-                  extraRight={
-                    <button className="primary-btn" onClick={handleOpenCreateCategory} style={{ height: 38 }}>
-                      + Thêm danh mục mới
-                    </button>
-                  }
                 />
 
                 <div className="table-card">

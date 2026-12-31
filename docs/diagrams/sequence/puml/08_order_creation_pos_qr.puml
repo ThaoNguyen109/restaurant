@@ -1,0 +1,87 @@
+@startuml
+title 08 - Sequence Diagram: Gọi món POS & Khách quét QR (OrderController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Nhân viên / Khách tại bàn" as Actor
+boundary "Staff POS / QR Menu UI" as UI
+control "OrderController" as Ctrl
+control "OrderService" as Svc
+entity "RestaurantTableRepository" as TableRepo
+entity "MenuItemRepository" as MenuRepo
+entity "ComboRepository" as ComboRepo
+entity "OrderRepository" as OrderRepo
+database "MySQL DB" as DB
+control "WebSocketEventService" as WS
+participant "STOMP Broker\n(/topic/orders, /topic/kitchen, /topic/tables)" as Broker
+
+autonumber
+
+Actor -> UI: Chọn bàn & thêm các món/combo vào giỏ
+activate UI
+
+alt Nhân viên tạo đơn tại quầy/bàn (POS)
+    UI -> Ctrl: POST /api/orders\n(CreateOrderRequest)
+    activate Ctrl
+    Ctrl -> Svc: createOrder(request)
+else Khách quét mã QR tự gọi món (Public)
+    UI -> Ctrl: POST /api/orders/customer\n(CreateOrderRequest)
+    Ctrl -> Svc: createCustomerOrder(request)
+end
+
+activate Svc
+Svc -> TableRepo: findByIdWithLock / findById(tableId)
+activate TableRepo
+TableRepo -> DB: SELECT * FROM restaurant_tables WHERE id = ?
+DB --> TableRepo: RestaurantTable
+TableRepo --> Svc: RestaurantTable
+deactivate TableRepo
+
+opt Bàn đang AVAILABLE
+    Svc -> TableRepo: save(table[status=OCCUPIED])
+    activate TableRepo
+    TableRepo -> DB: UPDATE restaurant_tables SET status = 'OCCUPIED'
+    DB --> TableRepo: RestaurantTable
+    TableRepo --> Svc: RestaurantTable
+    deactivate TableRepo
+end
+
+loop Với từng món / combo trong request.items
+    alt Là MenuItem
+        Svc -> MenuRepo: findById(menuItemId)
+        activate MenuRepo
+        MenuRepo -> DB: SELECT * FROM menu_items WHERE id = ?
+        DB --> MenuRepo: MenuItem
+        MenuRepo --> Svc: MenuItem
+        deactivate MenuRepo
+    else Là Combo
+        Svc -> ComboRepo: findById(comboId)
+        activate ComboRepo
+        ComboRepo -> DB: SELECT * FROM combos WHERE id = ?
+        DB --> ComboRepo: Combo
+        ComboRepo --> Svc: Combo
+        deactivate ComboRepo
+    end
+end
+
+Svc -> OrderRepo: save(Order + OrderItems)
+activate OrderRepo
+OrderRepo -> DB: INSERT INTO orders & order_items
+DB --> OrderRepo: savedOrder
+OrderRepo --> Svc: Order
+deactivate OrderRepo
+
+Svc -> WS: sendOrderCreated(orderResponse)
+activate WS
+WS -> Broker: convertAndSend("/topic/orders", ...)\n& "/topic/kitchen" & "/topic/tables"
+deactivate WS
+
+Svc --> Ctrl: OrderResponse
+deactivate Svc
+Ctrl --> UI: 201 Created (OrderResponse)
+deactivate Ctrl
+UI --> Actor: Hiển thị đơn hàng & đẩy thông báo xuống Bếp
+deactivate UI
+@enduml

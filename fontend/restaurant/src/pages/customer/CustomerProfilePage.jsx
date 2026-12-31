@@ -7,6 +7,7 @@ import {
   changeMyCustomerPassword,
 } from '../../services/customerService'
 import { isAuthenticated, getRole, logout } from '../../utils/auth'
+import '../../styles/pages/customer/customer-theme.css'
 import '../../styles/pages/customer/CustomerPortal.css'
 
 const TIER_INFO = {
@@ -183,7 +184,9 @@ export default function CustomerProfilePage() {
     : 0
 
   return (
-    <div className="cp-portal-page">
+    <div className="cp-portal-page sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
       <nav className="cp-portal-nav">
         <Link to="/customer" className="cp-portal-brand">
           <LotusLogo size={34} />

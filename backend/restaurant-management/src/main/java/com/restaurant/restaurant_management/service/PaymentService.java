@@ -182,30 +182,47 @@ public class PaymentService {
         }
 
         if ("00".equals(vnpResponseCode)) {
-            // Thanh toán thành công
+            // Thanh toán thành công - dùng Pessimistic Write Lock trên Order để chống callback Return URL & IPN chạy song song gây cộng tiền/điểm 2 lần
             OrderResponse updatedOrder = null;
             if (orderId != null) {
-                Order order = orderRepository.findById(orderId).orElse(null);
+                Order order = orderRepository.findByIdWithLock(orderId).orElse(null);
                 if (order != null) {
-                    // 1. Lưu bản ghi Payment nếu chưa có
-                    Optional<Payment> existingPayment = paymentRepository.findByTxnRef(vnpTxnRef);
-                    if (existingPayment.isEmpty()) {
-                        Payment payment = new Payment();
-                        payment.setOrder(order);
-                        payment.setAmount(BigDecimal.valueOf(amount));
-                        payment.setPaymentMethod("VNPAY");
-                        payment.setStatus("SUCCESS");
-                        payment.setTransactionCode(vnpTransactionNo);
-                        payment.setTxnRef(vnpTxnRef);
-                        payment.setBankCode(vnpBankCode);
-                        payment.setDiscountAmount(BigDecimal.ZERO);
-                        payment.setDiscountPercent(0);
-                        payment.setNote("Thanh toán thành công qua cổng VNPay");
-                        payment.setCreatedAt(LocalDateTime.now());
-                        payment.setUpdatedAt(LocalDateTime.now());
-                        paymentRepository.save(payment);
-                        log.info("Saved VNPay Payment record for Order #{}", orderId);
+                    boolean alreadyProcessedByTxnRef = vnpTxnRef != null && paymentRepository.findByTxnRef(vnpTxnRef).isPresent();
+                    boolean alreadyCompleted = "COMPLETED".equalsIgnoreCase(order.getStatus())
+                            || paymentRepository.existsByOrderIdAndStatus(orderId, "SUCCESS");
+
+                    if (alreadyProcessedByTxnRef || alreadyCompleted) {
+                        log.info("[VNPAY-IDEMPOTENT] Order #{} (txnRef={}) đã được xử lý trước đó, bỏ qua callback trùng.", orderId, vnpTxnRef);
+                        return VNPayCallbackResponse.builder()
+                                .success(true)
+                                .responseCode("00")
+                                .message("Giao dịch đã được xử lý trước đó")
+                                .orderId(orderId)
+                                .txnRef(vnpTxnRef)
+                                .amount(amount)
+                                .bankCode(vnpBankCode)
+                                .transactionNo(vnpTransactionNo)
+                                .payDate(vnpPayDate)
+                                .order(orderService.toOrderResponse(order))
+                                .build();
                     }
+
+                    // 1. Lưu bản ghi Payment
+                    Payment payment = new Payment();
+                    payment.setOrder(order);
+                    payment.setAmount(BigDecimal.valueOf(amount));
+                    payment.setPaymentMethod("VNPAY");
+                    payment.setStatus("SUCCESS");
+                    payment.setTransactionCode(vnpTransactionNo);
+                    payment.setTxnRef(vnpTxnRef);
+                    payment.setBankCode(vnpBankCode);
+                    payment.setDiscountAmount(BigDecimal.ZERO);
+                    payment.setDiscountPercent(0);
+                    payment.setNote("Thanh toán thành công qua cổng VNPay");
+                    payment.setCreatedAt(LocalDateTime.now());
+                    payment.setUpdatedAt(LocalDateTime.now());
+                    paymentRepository.save(payment);
+                    log.info("Saved VNPay Payment record for Order #{}", orderId);
 
                     // 2. Ghi chú, số tiền thực tế và cập nhật trạng thái đơn hàng (tự động tích điểm nếu có customerId)
                     String paymentNote = "[VNPay #" + vnpTransactionNo + " | " + vnpBankCode + "]";
@@ -267,8 +284,14 @@ public class PaymentService {
      */
     @Transactional
     public PaymentResponse processCheckout(CashPaymentRequest request) {
-        Order order = orderRepository.findById(request.getOrderId())
+        Order order = orderRepository.findByIdWithLock(request.getOrderId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + request.getOrderId()));
+
+        if ("COMPLETED".equalsIgnoreCase(order.getStatus())
+                || "CANCELLED".equalsIgnoreCase(order.getStatus())
+                || paymentRepository.existsByOrderIdAndStatus(order.getId(), "SUCCESS")) {
+            throw new IllegalStateException("Đơn hàng #" + order.getId() + " đã được thanh toán hoặc đã đóng trước đó.");
+        }
 
         // Nếu thu ngân gắn khách hàng trước khi tạo QR VNPay -> lưu customerId vào Order
         attachCustomerIfProvided(order, request.getCustomerId(), request.getCustomerPhone());

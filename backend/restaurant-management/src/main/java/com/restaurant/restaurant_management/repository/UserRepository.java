@@ -35,7 +35,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRole(String role);
 
+    long countByRoleNot(String role);
+
+    long countByStatusAndRole(String status, String role);
+
+    long countByStatusAndRoleNot(String status, String role);
+
     @Query("SELECT u FROM User u WHERE " +
+           "(:group IS NULL OR :group = '' OR " +
+           " (:group = 'STAFF' AND u.role <> 'CUSTOMER') OR " +
+           " (:group = 'CUSTOMER' AND u.role = 'CUSTOMER')) AND " +
            "(:keyword IS NULL OR :keyword = '' OR " +
            " LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            " LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -48,10 +57,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("keyword") String keyword,
             @Param("role") String role,
             @Param("status") String status,
+            @Param("group") String group,
             Pageable pageable
     );
 
     @Query("SELECT u FROM User u WHERE " +
+           "(:group IS NULL OR :group = '' OR " +
+           " (:group = 'STAFF' AND u.role <> 'CUSTOMER') OR " +
+           " (:group = 'CUSTOMER' AND u.role = 'CUSTOMER')) AND " +
            "(:keyword IS NULL OR :keyword = '' OR " +
            " LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            " LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -63,6 +76,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> searchUsersAll(
             @Param("keyword") String keyword,
             @Param("role") String role,
-            @Param("status") String status
+            @Param("status") String status,
+            @Param("group") String group
     );
 }

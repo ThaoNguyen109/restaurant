@@ -1,0 +1,96 @@
+@startuml
+title 09 - Sequence Diagram: Xử lý bếp (KDS) & Cập nhật tiến độ món Realtime
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Đầu bếp / Phục vụ" as Staff
+boundary "Kitchen Display (KDS)\n/ Staff UI" as UI
+control "OrderController" as Ctrl
+control "OrderService" as Svc
+entity "OrderRepository" as OrderRepo
+entity "OrderItemRepository" as ItemRepo
+entity "RestaurantTableRepository" as TableRepo
+database "MySQL DB" as DB
+control "WebSocketEventService" as WS
+participant "STOMP Broker\n(/topic/kitchen, /topic/orders)" as Broker
+
+autonumber
+
+alt Cập nhật trạng thái từng món (PATCH /api/orders/{id}/items/{itemId}/status)
+    Staff -> UI: Nhấn chuyển trạng thái món\n(PENDING -> PREPARING -> READY -> SERVED)
+    activate UI
+    UI -> Ctrl: PATCH /api/orders/{id}/items/{itemId}/status
+    activate Ctrl
+    Ctrl -> Svc: updateOrderItemStatus(id, itemId, request)
+    activate Svc
+    Svc -> OrderRepo: findById(id)
+    activate OrderRepo
+    OrderRepo -> DB: SELECT * FROM orders WHERE id = ?
+    DB --> OrderRepo: Order
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    Svc -> ItemRepo: findById(itemId) & save(orderItem)
+    activate ItemRepo
+    ItemRepo -> DB: UPDATE order_items SET status = ?
+    DB --> ItemRepo: OrderItem
+    ItemRepo --> Svc: OrderItem
+    deactivate ItemRepo
+
+    Svc -> OrderRepo: save(order)
+    activate OrderRepo
+    OrderRepo -> DB: UPDATE orders (đồng bộ trạng thái đơn nếu cần)
+    DB --> OrderRepo: Order
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    Svc -> WS: sendOrderItemUpdated(orderResponse)
+    activate WS
+    WS -> Broker: convertAndSend("/topic/kitchen", ...)\n& "/topic/orders"
+    deactivate WS
+
+    Svc --> Ctrl: OrderResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK (OrderResponse)
+    deactivate Ctrl
+    UI --> Staff: Cập nhật trạng thái món trên KDS & màn hình khách
+    deactivate UI
+
+else Cập nhật trạng thái toàn đơn (PATCH /api/orders/{id}/status)
+    Staff -> UI: Đổi trạng thái đơn (CONFIRMED / PREPARING / COMPLETED / CANCELLED)
+    activate UI
+    UI -> Ctrl: PATCH /api/orders/{id}/status
+    activate Ctrl
+    Ctrl -> Svc: updateOrderStatus(id, request)
+    activate Svc
+    Svc -> OrderRepo: findById(id) & save(order)
+    activate OrderRepo
+    OrderRepo -> DB: UPDATE orders SET status = ?
+    DB --> OrderRepo: Order
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    opt Nếu đơn COMPLETED hoặc CANCELLED
+        Svc -> TableRepo: save(table[status=AVAILABLE])
+        activate TableRepo
+        TableRepo -> DB: UPDATE restaurant_tables SET status = 'AVAILABLE'
+        DB --> TableRepo: RestaurantTable
+        TableRepo --> Svc: RestaurantTable
+        deactivate TableRepo
+    end
+
+    Svc -> WS: sendOrderStatusUpdated(orderResponse)
+    activate WS
+    WS -> Broker: convertAndSend("/topic/orders", ...)\n& "/topic/kitchen" & "/topic/tables"
+    deactivate WS
+
+    Svc --> Ctrl: OrderResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Staff: Đồng bộ trạng thái đơn trên toàn hệ thống
+    deactivate UI
+end
+@enduml

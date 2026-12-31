@@ -694,3 +694,352 @@
     display: none;
   }
 }
+
+/* ── HUMAN HANDOFF BUTTON & INLINE FORM ── */
+.ccb-handoff-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 167, 188, 0.45);
+  background: rgba(216, 104, 136, 0.16);
+  color: #f9cbd8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.ccb-handoff-btn:hover {
+  background: rgba(216, 104, 136, 0.3);
+  border-color: #f4a7bc;
+  color: #fff;
+}
+
+.ccb-handoff-card {
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  background: #132920;
+  border: 1px solid rgba(244, 167, 188, 0.32);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ccb-handoff-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f4a7bc;
+}
+
+.ccb-handoff-close {
+  background: transparent;
+  border: none;
+  color: #98b5a5;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.ccb-handoff-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ccb-handoff-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0e1f18;
+  border: 1px solid rgba(45, 106, 79, 0.45);
+  border-radius: 8px;
+  padding: 6px 9px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.ccb-handoff-input:focus {
+  border-color: #f4a7bc;
+}
+
+.ccb-handoff-submit {
+  background: linear-gradient(135deg, #d86888, #b84b6b);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s ease;
+}
+
+.ccb-handoff-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ccb-footer-handoff-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #8fd3b0;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  font-family: inherit;
+}
+
+.ccb-footer-handoff-link:hover {
+  color: #f4a7bc;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   HOA SEN DARK LUXURY FINE-DINING CHATBOT OVERRIDES
+   ═══════════════════════════════════════════════════════════════ */
+.ccb-container {
+  bottom: 24px;
+  right: 24px;
+}
+
+.cop-wrapper .ccb-container {
+  bottom: 85px;
+}
+
+.ccb-lotus-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.ccb-welcome-bubble {
+  bottom: 66px;
+  width: 226px;
+  padding: 10px 30px 10px 14px;
+  background: rgba(13, 32, 24, 0.96);
+  border: 1px solid rgba(201, 164, 90, 0.36);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(4, 12, 8, 0.5);
+}
+
+.ccb-welcome-bubble:hover {
+  border-color: rgba(240, 220, 166, 0.65);
+}
+
+.ccb-welcome-bubble-text strong {
+  color: #f0dca6;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.86rem;
+}
+
+.ccb-welcome-bubble-text span {
+  color: #d7ded9;
+  font-size: 0.76rem;
+}
+
+.ccb-launcher-btn {
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  background: linear-gradient(135deg, #1b4233, #0d2018);
+  color: #f0dca6;
+  border: 1.5px solid rgba(240, 220, 166, 0.78);
+  box-shadow: 0 10px 28px rgba(4, 12, 8, 0.55), 0 0 18px rgba(201, 164, 90, 0.22);
+  transition: transform 0.28s cubic-bezier(0.22, 0.68, 0, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.ccb-launcher-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: #f7e6b3;
+  box-shadow: 0 14px 34px rgba(4, 12, 8, 0.65), 0 0 24px rgba(240, 220, 166, 0.35);
+}
+
+.ccb-launcher-icon {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: none;
+}
+
+.ccb-launcher-lotus-mini {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(240, 220, 166, 0.85);
+  background: #0d2018;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.ccb-launcher-tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  background: rgba(13, 32, 24, 0.96);
+  border: 1px solid rgba(201, 164, 90, 0.45);
+  color: #f0dca6;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(4, 12, 8, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.ccb-launcher-btn:hover .ccb-launcher-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.ccb-launcher-badge {
+  background: #c9a45a;
+  color: #0b1a14;
+  border: 2px solid #0d2018;
+  animation: none;
+}
+
+.ccb-window {
+  background: #0d2018;
+  border: 1px solid rgba(201, 164, 90, 0.36);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(4, 12, 8, 0.65);
+  animation: ccbLuxFadeScale 0.26s cubic-bezier(0.22, 0.68, 0, 1);
+}
+
+@keyframes ccbLuxFadeScale {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ccb-header {
+  background: linear-gradient(135deg, rgba(19, 43, 33, 0.98), rgba(10, 24, 18, 0.98));
+  border-bottom: 1px solid rgba(201, 164, 90, 0.24);
+}
+
+.ccb-avatar {
+  padding: 2px;
+  background: #0b1a14;
+  border: 1px solid rgba(240, 220, 166, 0.5);
+  box-shadow: none;
+}
+
+.ccb-msg-avatar {
+  padding: 1px;
+  background: #0b1a14;
+  border: 1px solid rgba(201, 164, 90, 0.4);
+  overflow: hidden;
+}
+
+.ccb-header-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #f0dca6;
+}
+
+.ccb-body {
+  background: radial-gradient(circle at 80% 18%, rgba(201, 164, 90, 0.06), transparent 55%), #0d2018;
+  scrollbar-color: rgba(201, 164, 90, 0.28) transparent;
+}
+
+.ccb-body::-webkit-scrollbar-thumb {
+  background: rgba(201, 164, 90, 0.28);
+}
+
+.ccb-date-divider {
+  border-color: rgba(201, 164, 90, 0.2);
+  color: #c6cdc7;
+}
+
+.ccb-message-row.bot .ccb-bubble {
+  background: rgba(21, 47, 38, 0.9);
+  border: 1px solid rgba(201, 164, 90, 0.22);
+  color: #f7f3eb;
+}
+
+.ccb-message-row.user .ccb-bubble {
+  background: linear-gradient(135deg, #275643, #1c4031);
+  border: 1px solid rgba(201, 164, 90, 0.35);
+  color: #f7f3eb;
+}
+
+.ccb-msg-action-btn,
+.ccb-quick-chip:hover {
+  border-color: rgba(240, 220, 166, 0.55);
+  color: #f0dca6;
+}
+
+.ccb-quick-chip {
+  background: rgba(21, 47, 38, 0.85);
+  border: 1px solid rgba(201, 164, 90, 0.28);
+  color: #e2ede6;
+}
+
+.ccb-footer {
+  background: rgba(10, 24, 18, 0.96);
+  border-top: 1px solid rgba(201, 164, 90, 0.22);
+}
+
+.ccb-input-wrap {
+  background: #091711;
+  border: 1px solid rgba(201, 164, 90, 0.28);
+}
+
+.ccb-input-wrap:focus-within {
+  border-color: #c9a45a;
+}
+
+.ccb-send-btn {
+  background: linear-gradient(135deg, #f0dca6, #c9a45a);
+  color: #0b1a14;
+}
+
+@media (max-width: 640px) {
+  .ccb-container {
+    bottom: 16px;
+    right: 16px;
+  }
+
+  .ccb-window {
+    width: calc(100vw - 24px);
+    height: min(520px, 76vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccb-window,
+  .ccb-launcher-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

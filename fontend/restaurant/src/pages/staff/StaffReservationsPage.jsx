@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import '../../styles/components/AdminLayout.css'
 import '../../styles/pages/admin/AdminPages.css'
 import '../../styles/pages/staff/StaffReservationsPage.css'
+import StatCard, { StatGrid } from '../../components/admin/StatCard'
 import NotificationBell from '../../components/common/NotificationBell'
 import NotificationManagementPanel from '../../components/common/NotificationManagementPanel'
 import {
@@ -61,6 +62,16 @@ const EMPTY_FORM = {
 export default function StaffReservationsPage() {
   const navigate = useNavigate()
   const role = getRole()?.toUpperCase()
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('admin_sidebar_collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef(null)
   const displayName = getFullName() || getUsername() || 'Lễ tân'
   const avatarInitials = displayName
     .split(' ')
@@ -97,7 +108,6 @@ export default function StaffReservationsPage() {
   const [filterStatus, setFilterStatus] = useState('')
   const [dateMode, setDateMode]       = useState('ALL')
   const [customDate, setCustomDate]   = useState('')
-  const [viewMode, setViewMode]       = useState('cards')
 
   const [showFormModal, setShowFormModal] = useState(false)
   const [editItem, setEditItem]           = useState(null)
@@ -112,6 +122,48 @@ export default function StaffReservationsPage() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
     setTimeout(() => setToast(null), 3500)
+  }
+
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('admin_sidebar_collapsed', String(next))
+      } catch {
+        // Ignore storage error
+      }
+      return next
+    })
+  }
+
+  const handleSidebarNavigate = (path) => {
+    navigate(path)
+    setMobileOpen(false)
+    setAccountMenuOpen(false)
+  }
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const handleOutside = (event) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [accountMenuOpen])
+
+  const openNotifications = () => {
+    setActiveSection('notifications')
+    setAccountMenuOpen(false)
+    setMobileOpen(false)
   }
 
   // ── Clock ──────────────────────────────────────────────────────
@@ -208,8 +260,14 @@ export default function StaffReservationsPage() {
     pending:   reservations.filter(r => r.status === 'PENDING').length,
     confirmed: reservations.filter(r => r.status === 'CONFIRMED').length,
     completed: reservations.filter(r => r.status === 'COMPLETED').length,
-    cancelled: reservations.filter(r => r.status === 'CANCELLED' || r.status === 'NO_SHOW').length,
   }), [reservations, todayCount])
+
+  const handleClearFilters = () => {
+    setSearch('')
+    setFilterStatus('')
+    setDateMode('ALL')
+    setCustomDate('')
+  }
 
   const isActiveTodayReservation = useCallback((r) => {
     if (!r || (r.status !== 'CONFIRMED' && r.status !== 'PENDING')) return false
@@ -369,160 +427,192 @@ export default function StaffReservationsPage() {
     finally { setDeleting(false) }
   }
 
-  const getDateLabel = (resDate) => {
-    if (resDate === getTodayString()) return <span className="sr-date-pill today">Hôm nay</span>
-    if (resDate === getTomorrowString()) return <span className="sr-date-pill tomorrow">Ngày mai</span>
-    return <span className="sr-date-pill">{formatDate(resDate)}</span>
-  }
-
   // ─────────────────────────────────────────────────────────────
   return (
-    <div className="admin-layout sr-admin-shell">
+    <div className={`admin-layout sr-admin-shell${isSidebarCollapsed ? ' admin-layout--collapsed' : ''}${mobileOpen ? ' admin-layout--mobile-open' : ''}`}>
 
       {/* ── 1. SIDEBAR (Giống AdminLayout) ─────────────────────── */}
+      {mobileOpen && (
+        <div
+          className="admin-layout__backdrop"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <aside className="admin-layout__sidebar">
         <div className="admin-layout__brand">
-          <div className="admin-layout__brand-mark">🪷</div>
-          <div className="admin-layout__brand-text">
-            <h2>Lotus Lễ Tân</h2>
-            <p>Nhà Hàng Hoa Sen</p>
+          <div className="admin-layout__brand-left" onClick={() => { setActiveSection('reservations'); setMobileOpen(false) }}>
+            <div className="admin-layout__brand-mark" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 5C13.5 9.5 13 14 16 18.5C19 14 18.5 9.5 16 5Z" />
+                <path d="M16 18.5C11.5 16.5 8 12.5 7.5 8C11.5 8.5 14.5 11.5 16 18.5Z" />
+                <path d="M16 18.5C20.5 16.5 24 12.5 24.5 8C20.5 8.5 17.5 11.5 16 18.5Z" />
+                <path d="M16 18.5C10.5 18.5 6 16.5 4 13.5C7 12.5 11 13.5 16 18.5Z" />
+                <path d="M16 18.5C21.5 18.5 26 16.5 28 13.5C25 12.5 21 13.5 16 18.5Z" />
+                <path d="M15 24C11.5 20.5 7 19.5 4 20.5C5.5 24 10 25.7 15 24Z" stroke="#285943" />
+                <path d="M17 24C20.5 20.5 25 19.5 28 20.5C26.5 24 22 25.7 17 24Z" stroke="#285943" />
+                <path d="M16 18.5V25" stroke="#285943" />
+                <path d="M8 23.5C10.5 25.2 13.2 26 16 26C18.8 26 21.5 25.2 24 23.5" stroke="#285943" />
+              </svg>
+            </div>
+            <div className="admin-layout__brand-text">
+              <h2>Lotus Lễ Tân</h2>
+              <p>Nhà Hàng Hoa Sen</p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="admin-layout__collapse-btn"
+            onClick={toggleSidebar}
+            title={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            aria-label={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
         </div>
 
         <nav className="admin-layout__nav" aria-label="Menu lễ tân">
-          <button
-            type="button"
-            className={activeSection === 'reservations' ? 'active' : ''}
-            onClick={() => setActiveSection('reservations')}
-          >
-            <span className="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-            </span>
-            <span>Đơn đặt bàn</span>
-            {stats.pending > 0 && <span className="sr-side-badge">{stats.pending}</span>}
-          </button>
-
-          <button
-            type="button"
-            className={activeSection === 'tables' ? 'active' : ''}
-            onClick={() => setActiveSection('tables')}
-          >
-            <span className="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="4" y="4" width="16" height="12" rx="2" />
-                <line x1="6" y1="16" x2="6" y2="20" />
-                <line x1="18" y1="16" x2="18" y2="20" />
-                <line x1="4" y1="10" x2="20" y2="10" />
-              </svg>
-            </span>
-            <span>Sơ đồ bàn trống</span>
-            <span className="sr-side-badge green">{tableStats.available}</span>
-          </button>
-
-          <button
-            type="button"
-            className={activeSection === 'notifications' ? 'active' : ''}
-            onClick={() => setActiveSection('notifications')}
-          >
-            <span className="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-            </span>
-            <span>Quản lý thông báo</span>
-          </button>
-
-          {canAccessStaff && (
-            <button type="button" onClick={() => navigate('/staff')}>
+          <div className="admin-layout__nav-section">
+            <div className="admin-layout__nav-section-title">Tiếp đón</div>
+            <button
+              type="button"
+              className={`admin-layout__nav-item ${activeSection === 'reservations' ? 'active' : ''}`}
+              onClick={() => { setActiveSection('reservations'); setMobileOpen(false) }}
+            >
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
                 </svg>
               </span>
-              <span>Phục vụ &amp; Gọi món</span>
+              <span className="nav-label">Đơn đặt bàn</span>
+              {stats.pending > 0 && <span className="sr-side-badge">{stats.pending}</span>}
             </button>
-          )}
 
-          {canAccessKitchen && (
-            <button type="button" onClick={() => navigate('/kitchen')}>
+            <button
+              type="button"
+              className={`admin-layout__nav-item ${activeSection === 'tables' ? 'active' : ''}`}
+              onClick={() => { setActiveSection('tables'); setMobileOpen(false) }}
+            >
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                  <rect x="4" y="4" width="16" height="12" rx="2" />
+                  <line x1="6" y1="16" x2="6" y2="20" />
+                  <line x1="18" y1="16" x2="18" y2="20" />
+                  <line x1="4" y1="10" x2="20" y2="10" />
                 </svg>
               </span>
-              <span>Màn hình Bếp</span>
+              <span className="nav-label">Sơ đồ bàn trống</span>
+              <span className="sr-side-badge green">{tableStats.available}</span>
             </button>
-          )}
+          </div>
 
-          {canAccessCashier && (
-            <button type="button" onClick={() => navigate('/cashier')}>
+          <div className="admin-layout__nav-section">
+            <div className="admin-layout__nav-section-title">Vận hành nhà hàng</div>
+            <button
+              type="button"
+              className={`admin-layout__nav-item ${activeSection === 'notifications' ? 'active' : ''}`}
+              onClick={() => { setActiveSection('notifications'); setMobileOpen(false) }}
+            >
               <span className="nav-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <line x1="2" y1="10" x2="22" y2="10" />
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                 </svg>
               </span>
-              <span>Thu ngân</span>
+              <span className="nav-label">Quản lý thông báo</span>
             </button>
-          )}
 
-          {canAccessAdmin && (
-            <button type="button" onClick={() => navigate('/admin')}>
-              <span className="nav-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="20" x2="18" y2="10" />
-                  <line x1="12" y1="20" x2="12" y2="4" />
-                  <line x1="6" y1="20" x2="6" y2="14" />
-                </svg>
-              </span>
-              <span>Trang Quản trị</span>
-            </button>
-          )}
+            {canAccessStaff && (
+              <button type="button" className="admin-layout__nav-item" onClick={() => handleSidebarNavigate('/staff')}>
+                <span className="nav-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                  </svg>
+                </span>
+                <span className="nav-label">Phục vụ &amp; Gọi món</span>
+              </button>
+            )}
 
-          <button type="button" onClick={() => logout('Đã đăng xuất')}>
-            <span className="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </span>
-            <span>Đăng xuất</span>
-          </button>
+            {canAccessKitchen && (
+              <button type="button" className="admin-layout__nav-item" onClick={() => handleSidebarNavigate('/kitchen')}>
+                <span className="nav-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                  </svg>
+                </span>
+                <span className="nav-label">Màn hình Bếp</span>
+              </button>
+            )}
+
+            {canAccessCashier && (
+              <button type="button" className="admin-layout__nav-item" onClick={() => handleSidebarNavigate('/cashier')}>
+                <span className="nav-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                </span>
+                <span className="nav-label">Thu ngân</span>
+              </button>
+            )}
+
+            {canAccessAdmin && (
+              <button type="button" className="admin-layout__nav-item" onClick={() => handleSidebarNavigate('/admin')}>
+                <span className="nav-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                </span>
+                <span className="nav-label">Trang Quản trị</span>
+              </button>
+            )}
+          </div>
         </nav>
 
-        <div className="admin-layout__footer">
-          <span className="shift-label">Ca làm việc</span>
-          <span className="shift-time">Hôm nay • 08:00 — 22:00</span>
-        </div>
       </aside>
 
       {/* ── 2. MAIN WRAPPER ─────────────────────────────────────── */}
       <div className="admin-layout__wrapper">
         <header className="admin-layout__topbar">
-          <div className="admin-layout__status-bar">
-            <div className="status-item">
-              <span className={`status-dot ${wsConnected ? 'online' : ''}`} />
-              <span className="status-label">Realtime:</span>
-              <span className="status-value">{wsConnected ? 'Trực tuyến' : 'Đang kết nối'}</span>
-            </div>
-            <div className="status-divider" />
-            <div className="status-item">
-              <span className="status-label">Giờ:</span>
-              <span className="status-value">{currentTime}</span>
-            </div>
-            <div className="status-divider" />
-            <div className="status-item">
-              <span className="status-label">Cơ sở:</span>
-              <span className="status-value">Nhà Hàng Hoa Sen</span>
+          <div className="admin-layout__topbar-left">
+            <button
+              type="button"
+              className="admin-layout__mobile-toggle"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Mở menu điều hướng"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <div className="admin-layout__status-bar">
+              <div className="status-item">
+                <span className={`status-dot ${wsConnected ? 'online' : ''}`} />
+                <span className="status-label">Realtime:</span>
+                <span className="status-value">{wsConnected ? 'Trực tuyến' : 'Đang kết nối'}</span>
+              </div>
+              <div className="status-divider" />
+              <div className="status-item">
+                <span className="status-label">Giờ:</span>
+                <span className="status-value">{currentTime}</span>
+              </div>
+              <div className="status-divider" />
+              <div className="status-item">
+                <span className="status-label">Cơ sở:</span>
+                <span className="status-value">Nhà Hàng Hoa Sen</span>
+              </div>
             </div>
           </div>
 
@@ -543,12 +633,59 @@ export default function StaffReservationsPage() {
 
             <NotificationBell />
 
-            <div className="user-profile">
-              <div className="avatar">{avatarInitials}</div>
-              <div className="user-info">
-                <span className="name">{displayName}</span>
-                <span className="role">{role === 'RECEPTIONIST' ? 'Lễ tân' : role}</span>
-              </div>
+            <div className="admin-layout__account" ref={accountMenuRef}>
+              <button
+                type="button"
+                className="user-profile"
+                onClick={() => setAccountMenuOpen((prev) => !prev)}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+              >
+                <div className="avatar">{avatarInitials}</div>
+                <div className="user-info">
+                  <span className="name">{displayName}</span>
+                  <span className="role">{role}</span>
+                </div>
+                <svg className={`user-chevron ${accountMenuOpen ? 'open' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              {accountMenuOpen && (
+                <div className="admin-layout__account-dropdown" role="menu">
+                  <div className="account-dropdown-head">
+                    <strong>{displayName}</strong>
+                    <span>Vai trò: {role}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="account-dropdown-item"
+                    onClick={openNotifications}
+                  >
+                    Trung tâm thông báo
+                  </button>
+                  {canAccessAdmin && (
+                    <button
+                      type="button"
+                      className="account-dropdown-item"
+                      onClick={() => handleSidebarNavigate('/admin/settings')}
+                    >
+                      Cài đặt hệ thống
+                    </button>
+                  )}
+                  <div className="account-dropdown-divider" />
+                  <button
+                    type="button"
+                    className="account-dropdown-item danger"
+                    onClick={() => {
+                      setAccountMenuOpen(false)
+                      logout()
+                    }}
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -588,34 +725,57 @@ export default function StaffReservationsPage() {
               <NotificationManagementPanel />
             ) : activeSection === 'tables' ? (
               <section className="sr-tables-section">
-                <div className="sr-stats sr-table-stats">
+                <div className="nmp-metrics-grid">
                   <div
-                    className={`sr-stat${tableStatusFilter === 'ALL' ? ' active' : ''}`}
+                    className={`nmp-metric-card${tableStatusFilter === 'ALL' ? ' active' : ''}`}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setTableStatusFilter('ALL')}
                   >
-                    <div className="sr-stat-num">{tableStats.total}</div>
-                    <div className="sr-stat-lbl">Tổng số bàn</div>
+                    <div className="nmp-metric-head">
+                      <span className="nmp-metric-label">Tổng số bàn</span>
+                      <span className="nmp-metric-pill neutral">Tất cả</span>
+                    </div>
+                    <div className="nmp-metric-val">{tableStats.total}</div>
+                    <div className="nmp-metric-sub">Toàn bộ bàn trong hệ thống</div>
                   </div>
+
                   <div
-                    className={`sr-stat${tableStatusFilter === 'AVAILABLE' ? ' active' : ''}`}
+                    className={`nmp-metric-card${tableStatusFilter === 'AVAILABLE' ? ' active' : ''}`}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setTableStatusFilter('AVAILABLE')}
                   >
-                    <div className="sr-stat-num sr-col-confirmed">{tableStats.available}</div>
-                    <div className="sr-stat-lbl">Bàn đang trống</div>
+                    <div className="nmp-metric-head">
+                      <span className="nmp-metric-label">Bàn đang trống</span>
+                      <span className="nmp-metric-pill success">Sẵn sàng</span>
+                    </div>
+                    <div className="nmp-metric-val text-emerald">{tableStats.available}</div>
+                    <div className="nmp-metric-sub">Sẵn sàng đón tiếp khách mới</div>
                   </div>
+
                   <div
-                    className={`sr-stat${tableStatusFilter === 'OCCUPIED' ? ' active' : ''}`}
+                    className={`nmp-metric-card${tableStatusFilter === 'OCCUPIED' ? ' active' : ''}`}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setTableStatusFilter('OCCUPIED')}
                   >
-                    <div className="sr-stat-num sr-col-cancelled">{tableStats.occupied}</div>
-                    <div className="sr-stat-lbl">Đang có khách</div>
+                    <div className="nmp-metric-head">
+                      <span className="nmp-metric-label">Đang có khách</span>
+                      <span className="nmp-metric-pill info">Đang dùng</span>
+                    </div>
+                    <div className="nmp-metric-val text-blue">{tableStats.occupied}</div>
+                    <div className="nmp-metric-sub">Đang phục vụ ẩm thực tại bàn</div>
                   </div>
+
                   <div
-                    className={`sr-stat${tableStatusFilter === 'RESERVED' ? ' active' : ''}`}
+                    className={`nmp-metric-card${tableStatusFilter === 'RESERVED' ? ' active' : ''}`}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setTableStatusFilter('RESERVED')}
                   >
-                    <div className="sr-stat-num sr-col-pending">{tableStats.reserved}</div>
-                    <div className="sr-stat-lbl">Đã đặt trước</div>
+                    <div className="nmp-metric-head">
+                      <span className="nmp-metric-label">Đã đặt trước</span>
+                      <span className="nmp-metric-pill warning">Giữ chỗ</span>
+                    </div>
+                    <div className="nmp-metric-val text-amber">{tableStats.reserved}</div>
+                    <div className="nmp-metric-sub">Đã xác nhận đặt chỗ hẹn giờ</div>
                   </div>
                 </div>
 
@@ -707,50 +867,82 @@ export default function StaffReservationsPage() {
         )}
 
         {/* ── STATS ─────────────────────────────────────────── */}
-        <div className="sr-stats">
-          <div
-            className={`sr-stat${dateMode==='ALL' && !filterStatus ? ' active' : ''}`}
-            onClick={() => { setDateMode('ALL'); setFilterStatus('') }}
-          >
-            <div className="sr-stat-num">{stats.all}</div>
-            <div className="sr-stat-lbl">Tổng đặt bàn</div>
-          </div>
-          <div
-            className={`sr-stat${dateMode==='TODAY' ? ' active' : ''}`}
-            onClick={() => { setDateMode('TODAY'); setFilterStatus('') }}
-          >
-            <div className="sr-stat-num">{stats.today}</div>
-            <div className="sr-stat-lbl">Hôm nay</div>
-          </div>
-          <div
-            className={`sr-stat${filterStatus==='PENDING' ? ' active' : ''}`}
-            onClick={() => setFilterStatus(filterStatus==='PENDING' ? '' : 'PENDING')}
-          >
-            <div className="sr-stat-num sr-col-pending">{stats.pending}</div>
-            <div className="sr-stat-lbl">Chờ duyệt</div>
-          </div>
-          <div
-            className={`sr-stat${filterStatus==='CONFIRMED' ? ' active' : ''}`}
-            onClick={() => setFilterStatus(filterStatus==='CONFIRMED' ? '' : 'CONFIRMED')}
-          >
-            <div className="sr-stat-num sr-col-confirmed">{stats.confirmed}</div>
-            <div className="sr-stat-lbl">Đã xác nhận</div>
-          </div>
-          <div
-            className={`sr-stat${filterStatus==='COMPLETED' ? ' active' : ''}`}
-            onClick={() => setFilterStatus(filterStatus==='COMPLETED' ? '' : 'COMPLETED')}
-          >
-            <div className="sr-stat-num sr-col-completed">{stats.completed}</div>
-            <div className="sr-stat-lbl">Khách đã đến</div>
-          </div>
-          <div
-            className={`sr-stat${filterStatus==='CANCELLED' ? ' active' : ''}`}
-            onClick={() => setFilterStatus(filterStatus==='CANCELLED' ? '' : 'CANCELLED')}
-          >
-            <div className="sr-stat-num sr-col-cancelled">{stats.cancelled}</div>
-            <div className="sr-stat-lbl">Đã hủy / vắng</div>
-          </div>
-        </div>
+        <StatGrid columns={5}>
+          <StatCard
+            title="Tổng đặt bàn"
+            value={stats.all}
+            description="Toàn bộ lượt đặt trên hệ thống"
+            variant="green"
+            active={dateMode === 'ALL' && !filterStatus}
+            onClick={handleClearFilters}
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            }
+          />
+          <StatCard
+            title="Đặt bàn hôm nay"
+            value={stats.today}
+            description="Lượt khách đến nhà hàng trong ngày"
+            variant="blue"
+            active={dateMode === 'TODAY'}
+            onClick={() => { setDateMode('TODAY'); setFilterStatus(''); setCustomDate('') }}
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            }
+          />
+          <StatCard
+            title="Chờ duyệt"
+            value={stats.pending}
+            description="Khách đặt qua Web cần gọi xác nhận"
+            variant="warning"
+            badge={stats.pending > 0 ? 'Cần duyệt' : undefined}
+            active={filterStatus === 'PENDING'}
+            onClick={() => setFilterStatus(filterStatus === 'PENDING' ? '' : 'PENDING')}
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+            }
+          />
+          <StatCard
+            title="Đã xác nhận"
+            value={stats.confirmed}
+            description="Đã giữ chỗ và chuẩn bị đón tiếp"
+            variant="green"
+            active={filterStatus === 'CONFIRMED'}
+            onClick={() => setFilterStatus(filterStatus === 'CONFIRMED' ? '' : 'CONFIRMED')}
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            }
+          />
+          <StatCard
+            title="Đã đến / Hoàn tất"
+            value={stats.completed}
+            description="Khách đã vào bàn thưởng thức món"
+            variant="neutral"
+            active={filterStatus === 'COMPLETED'}
+            onClick={() => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED')}
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <polyline points="16 11 18 13 22 9" />
+              </svg>
+            }
+          />
+        </StatGrid>
 
         {/* ── TOOLBAR ─────────────────────────────────────────── */}
         <div className="sr-toolbar">
@@ -785,10 +977,6 @@ export default function StaffReservationsPage() {
               />
             </div>
 
-            <div className="sr-view-toggle">
-              <button className={`sr-view-btn${viewMode==='cards' ? ' active' : ''}`} onClick={() => setViewMode('cards')}>Thẻ</button>
-              <button className={`sr-view-btn${viewMode==='table' ? ' active' : ''}`} onClick={() => setViewMode('table')}>Bảng</button>
-            </div>
           </div>
 
           <div className="sr-toolbar-row2">
@@ -838,94 +1026,7 @@ export default function StaffReservationsPage() {
             </div>
             <button className="sr-btn-primary" onClick={handleOpenCreate}>Tiếp nhận đặt bàn mới</button>
           </div>
-        ) : viewMode === 'cards' ? (
-
-          /* ── CARDS VIEW ─────────────────────────────────────── */
-          <div className="sr-cards">
-            {reservations.map(res => {
-              const cfg = STATUS_CONFIG[res.status] || STATUS_CONFIG.PENDING
-              return (
-                <div key={res.id} className="sr-card">
-                  {/* Card header */}
-                  <div className="sr-card-head">
-                    <div className="sr-card-time-wrap">
-                      <span className="sr-card-time">
-                        {res.reservationTime ? res.reservationTime.substring(0,5) : '--:--'}
-                      </span>
-                      {getDateLabel(res.reservationDate)}
-                    </div>
-                    <span className={`sr-badge ${cfg.cls}`}>{cfg.label}</span>
-                  </div>
-
-                  {/* Card body */}
-                  <div className="sr-card-body">
-                    <div className="sr-card-customer">
-                      <h4 className="sr-card-name">{res.customerName}</h4>
-                      {res.customerEmail && (
-                        <span className="sr-card-email">{res.customerEmail}</span>
-                      )}
-                    </div>
-
-                    <div className="sr-card-meta">
-                      <a href={`tel:${res.customerPhone}`} className="sr-card-phone" title="Gọi điện">
-                        {res.customerPhone}
-                      </a>
-                      <span className="sr-meta-dot">·</span>
-                      <span className="sr-card-guests">{res.numberOfGuests} khách</span>
-                      <span className="sr-meta-dot">·</span>
-                      {res.tableNumber ? (
-                        <span className="sr-card-table">Bàn {res.tableNumber}</span>
-                      ) : (
-                        <span className="sr-card-unassigned">Chưa xếp bàn</span>
-                      )}
-                    </div>
-
-                    {res.note && (
-                      <div className="sr-card-note">
-                        <span className="sr-note-prefix">Ghi chú:</span> {res.note}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card actions */}
-                  <div className="sr-card-foot">
-                    <div className="sr-card-actions">
-                      {res.status === 'PENDING' && (
-                        <button className="sr-act-btn sr-act-confirm" onClick={() => handleQuickStatus(res.id,'CONFIRMED',res.customerName)}>
-                          Xác nhận
-                        </button>
-                      )}
-                      {res.status === 'CONFIRMED' && (
-                        <button className="sr-act-btn sr-act-arrive" onClick={() => handleQuickStatus(res.id,'COMPLETED',res.customerName)}>
-                          Khách đến
-                        </button>
-                      )}
-                      <button className="sr-act-btn sr-act-edit" onClick={() => handleOpenEdit(res)}>
-                        Sửa
-                      </button>
-                      {['PENDING','CONFIRMED'].includes(res.status) && (
-                        <button className="sr-act-btn sr-act-cancel" onClick={() => handleQuickStatus(res.id,'CANCELLED',res.customerName)}>
-                          Hủy
-                        </button>
-                      )}
-                      {res.status === 'CONFIRMED' && (
-                        <button className="sr-act-btn sr-act-noshow" onClick={() => handleQuickStatus(res.id,'NO_SHOW',res.customerName)}>
-                          Vắng
-                        </button>
-                      )}
-                    </div>
-                    <button className="sr-act-delete" onClick={() => setDeleteItem(res)} title="Xóa đặt bàn">
-                      Xóa
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
         ) : (
-
-          /* ── TABLE VIEW ─────────────────────────────────────── */
           <div className="sr-table-wrap">
             <table className="sr-table">
               <thead>

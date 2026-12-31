@@ -1,0 +1,226 @@
+/* ==========================================================================
+   LOTUS PREMIUM — STATISTICS CARDS (PREMIUM WHITE + COMFORTABLE DENSITY)
+   Independent white cards, subtle border, pastel icon container, tabular-nums
+   ========================================================================== */
+
+.lotus-stat-grid {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.lotus-stat-grid--cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lotus-stat-grid--cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lotus-stat-grid--cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* ── CARD SURFACE ──────────────────────────────────────────────────────── */
+.lotus-stat-card {
+  background: #FFFFFF;
+  border: 1px solid #E7ECE7;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(38, 55, 46, 0.03);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.lotus-stat-card--clickable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.lotus-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: #D2DCD4;
+  box-shadow: 0 6px 18px rgba(38, 55, 46, 0.06);
+}
+
+.lotus-stat-card--active {
+  border-color: #285943;
+  box-shadow: 0 0 0 2px rgba(40, 89, 67, 0.12), 0 4px 12px rgba(38, 55, 46, 0.05);
+}
+
+/* ── 1. HEADER (Title top-left + Icon container top-right) ─────────────── */
+.lotus-stat-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lotus-stat-card__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lotus-stat-card__title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7B857E;
+  line-height: 1.3;
+}
+
+.lotus-stat-card__icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #E5F0E8;
+  color: #285943;
+}
+
+.lotus-stat-card__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ── 2. MAIN VALUE ─────────────────────────────────────────────────────── */
+.lotus-stat-card__value-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lotus-stat-card__value {
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #285943;
+}
+
+.lotus-stat-card__badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ── 3. DESCRIPTION ────────────────────────────────────────────────────── */
+.lotus-stat-card__desc {
+  margin: 0;
+  font-size: 0.73rem;
+  color: #7B857E;
+  line-height: 1.35;
+}
+
+/* ── SEMANTIC VARIANTS ─────────────────────────────────────────────────── */
+/* Green (Overview / Revenue / Completed) */
+.lotus-stat-card--green .lotus-stat-card__icon {
+  background: #E5F0E8;
+  color: #285943;
+}
+.lotus-stat-card--green .lotus-stat-card__value {
+  color: #285943;
+}
+.lotus-stat-card--green .lotus-stat-card__badge {
+  background: #E5F0E8;
+  color: #285943;
+}
+
+/* Gold / Warning (Pending / Attention) */
+.lotus-stat-card--gold .lotus-stat-card__icon,
+.lotus-stat-card--warning .lotus-stat-card__icon {
+  background: #F5EBD2;
+  color: #A66C24;
+}
+.lotus-stat-card--gold .lotus-stat-card__value,
+.lotus-stat-card--warning .lotus-stat-card__value {
+  color: #A66C24;
+}
+.lotus-stat-card--gold .lotus-stat-card__badge,
+.lotus-stat-card--warning .lotus-stat-card__badge {
+  background: #FFF5E4;
+  color: #A66C24;
+}
+
+/* Blue (Schedule / Today / Info) */
+.lotus-stat-card--blue .lotus-stat-card__icon {
+  background: #EEF1FC;
+  color: #536DB8;
+}
+.lotus-stat-card--blue .lotus-stat-card__value {
+  color: #26372E;
+}
+.lotus-stat-card--blue .lotus-stat-card__badge {
+  background: #EEF1FC;
+  color: #536DB8;
+}
+
+/* Danger (Cancelled / Locked / Error) */
+.lotus-stat-card--danger .lotus-stat-card__icon {
+  background: #FCEEEE;
+  color: #C65B5B;
+}
+.lotus-stat-card--danger .lotus-stat-card__value {
+  color: #C65B5B;
+}
+.lotus-stat-card--danger .lotus-stat-card__badge {
+  background: #FCEEEE;
+  color: #C65B5B;
+}
+
+/* Neutral (Default Count) */
+.lotus-stat-card--neutral .lotus-stat-card__icon {
+  background: #F6F9F6;
+  color: #477B5D;
+}
+.lotus-stat-card--neutral .lotus-stat-card__value {
+  color: #26372E;
+}
+.lotus-stat-card--neutral .lotus-stat-card__badge {
+  background: #F6F9F6;
+  color: #477B5D;
+}
+
+/* ── RESPONSIVE ────────────────────────────────────────────────────────── */
+@media (max-width: 1320px) {
+  .lotus-stat-grid--cols-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .lotus-stat-grid--cols-4,
+  .lotus-stat-grid--cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lotus-stat-grid--cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .lotus-stat-grid--cols-3,
+  .lotus-stat-grid--cols-4,
+  .lotus-stat-grid--cols-5 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .lotus-stat-card {
+    padding: 13px 14px;
+  }
+}

@@ -1,0 +1,93 @@
+@startuml
+title 04 - Sequence Diagram: Quản lý thực đơn & Sinh mô tả AI (MenuItemController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Admin / Manager" as Admin
+boundary "Menu Management UI" as UI
+control "MenuItemController" as Ctrl
+control "MenuItemService" as Svc
+control "FileStorageService" as FileSvc
+control "GeminiService" as AI
+entity "CategoryRepository" as CatRepo
+entity "MenuItemRepository" as MenuRepo
+database "MySQL DB" as DB
+participant "Google Gemini API" as Gemini
+
+autonumber
+
+alt Sinh mô tả món ăn bằng AI (POST /api/menu-items/generate-description)
+    Admin -> UI: Nhập tên món & nhấn "Tạo mô tả AI"
+    activate UI
+    UI -> Ctrl: POST /api/menu-items/generate-description
+    activate Ctrl
+    Ctrl -> AI: generateDishDescription(name, category)
+    activate AI
+    AI -> Gemini: HTTP POST generateContent (Prompt)
+    activate Gemini
+    Gemini --> AI: Nội dung mô tả gợi ý
+    deactivate Gemini
+    AI --> Ctrl: description
+    deactivate AI
+    Ctrl --> UI: 200 OK ({description})
+    deactivate Ctrl
+    UI --> Admin: Điền mô tả vào form
+    deactivate UI
+
+else Tạo / Cập nhật món ăn kèm Upload ảnh
+    Admin -> UI: Điền thông tin món + chọn file ảnh
+    activate UI
+    UI -> Ctrl: POST /api/menu-items\n(multipart/form-data)
+    activate Ctrl
+    Ctrl -> Svc: createMenuItem(request, imageFile)
+    activate Svc
+    Svc -> CatRepo: findById(categoryId)
+    activate CatRepo
+    CatRepo -> DB: SELECT * FROM categories WHERE id = ?
+    DB --> CatRepo: Category
+    CatRepo --> Svc: Category
+    deactivate CatRepo
+
+    opt Có file ảnh đính kèm
+        Svc -> FileSvc: storeFile(imageFile)
+        activate FileSvc
+        FileSvc --> Svc: imageUrl (/uploads/...)
+        deactivate FileSvc
+    end
+
+    Svc -> MenuRepo: save(menuItem)
+    activate MenuRepo
+    MenuRepo -> DB: INSERT INTO menu_items
+    DB --> MenuRepo: savedMenuItem
+    MenuRepo --> Svc: MenuItem
+    deactivate MenuRepo
+    Svc --> Ctrl: MenuItemResponse
+    deactivate Svc
+    Ctrl --> UI: 201 Created
+    deactivate Ctrl
+    UI --> Admin: Lưu món ăn thành công
+    deactivate UI
+
+else Bật/tắt trạng thái món (PATCH /api/menu-items/{id}/status)
+    Admin -> UI: Đổi trạng thái (AVAILABLE / OUT_OF_STOCK)
+    activate UI
+    UI -> Ctrl: PATCH /api/menu-items/{id}/status
+    activate Ctrl
+    Ctrl -> Svc: updateStatus(id, status)
+    activate Svc
+    Svc -> MenuRepo: findById(id) & save(menuItem)
+    activate MenuRepo
+    MenuRepo -> DB: UPDATE menu_items SET status = ?
+    DB --> MenuRepo: updatedMenuItem
+    MenuRepo --> Svc: MenuItem
+    deactivate MenuRepo
+    Svc --> Ctrl: MenuItemResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Admin: Cập nhật trạng thái thành công
+    deactivate UI
+end
+@enduml

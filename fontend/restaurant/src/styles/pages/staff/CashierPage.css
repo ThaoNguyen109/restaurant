@@ -1,19 +1,19 @@
-/* ================================================================
+﻿/* ================================================================
    CASHIER POS PAGE — Lotus Theme (Đồng bộ Bếp & Phục vụ)
    Palette:
-   - Forest Green: #1e3527 / #2a4736
-   - Lotus Rose:   #d86888
+   - Forest Green: var(--lotus-text) / var(--lotus-primary)
+   - Lotus Rose:   var(--lotus-pink-deep)
    - Emerald POS:  #059669
-   - Background:   #f8faf9
+   - Background:   var(--lotus-bg)
    ================================================================ */
 
 .cashier-container {
   min-height: 100vh;
-  background-color: #f8faf9;
+  background-color: var(--lotus-bg);
   display: flex;
   flex-direction: column;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #1e3327;
+  color: var(--lotus-text);
 }
 
 .cashier-container button,
@@ -24,7 +24,7 @@
 
 /* ── Top Bar (Đồng bộ với KDS Bếp) ─────────────────────────────── */
 .cashier-topbar {
-  background: #1e3527;
+  background: var(--lotus-text);
   border-bottom: 1px solid rgba(42, 71, 54, 0.25);
   padding: 10px 24px;
   display: flex;
@@ -46,7 +46,7 @@
 .cashier-brand-icon {
   width: 38px;
   height: 38px;
-  background: linear-gradient(135deg, #d86888 0%, #b84d6c 100%);
+  background: linear-gradient(135deg, var(--lotus-pink-deep) 0%, #b84d6c 100%);
   color: #ffffff;
   border-radius: 10px;
   display: flex;
@@ -137,7 +137,7 @@
 
 .cashier-link-btn:hover {
   background: #ffffff;
-  color: #1e3527;
+  color: var(--lotus-text);
   border-color: #ffffff;
 }
 
@@ -175,12 +175,12 @@
   width: 100%;
   height: 38px;
   padding: 0 14px 0 36px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   font-size: 0.84rem;
   font-family: inherit;
-  background: #f8fafc;
-  color: #1e3327;
+  background: var(--lotus-surface-hover);
+  color: var(--lotus-text);
   box-sizing: border-box;
   outline: none;
   transition: all 0.15s ease;
@@ -188,7 +188,7 @@
 
 .cashier-search-box input:focus {
   background: #ffffff;
-  border-color: #2a4736;
+  border-color: var(--lotus-primary);
   box-shadow: 0 0 0 3px rgba(42, 71, 54, 0.08);
 }
 
@@ -197,7 +197,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   display: flex;
   align-items: center;
 }
@@ -214,7 +214,7 @@
 
 .cashier-order-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 12px;
   padding: 13px 14px;
   display: flex;
@@ -225,8 +225,8 @@
 }
 
 .cashier-order-card:hover {
-  border-color: #94a3b8;
-  background: #f8faf9;
+  border-color: var(--lotus-text-muted);
+  background: var(--lotus-bg);
 }
 
 .cashier-order-card.selected {
@@ -244,14 +244,14 @@
 .cashier-table-name {
   font-size: 1rem;
   font-weight: 800;
-  color: #1e3527;
+  color: var(--lotus-text);
 }
 
 .cashier-order-code {
   font-size: 0.76rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-family: ui-monospace, SFMono-Regular, monospace;
-  background: #f1f5f9;
+  background: var(--lotus-surface-muted);
   padding: 2px 7px;
   border-radius: 5px;
 }
@@ -261,7 +261,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 8px;
-  border-top: 1px dashed #e2e8f0;
+  border-top: 1px dashed var(--lotus-border);
 }
 
 .cashier-order-amount {
@@ -310,7 +310,7 @@
   justify-content: space-between;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--lotus-border);
 }
 
 .cashier-items-table-wrapper {
@@ -328,23 +328,23 @@
   text-align: left;
   font-size: 0.75rem;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   padding: 10px 8px;
-  border-bottom: 2px solid #e2e8f0;
-  background: #f8fafc;
+  border-bottom: 2px solid var(--lotus-border);
+  background: var(--lotus-surface-hover);
 }
 
 .cashier-items-table td {
   padding: 12px 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--lotus-surface-muted);
   vertical-align: middle;
 }
 
 /* ── Payment Column ─────────────────────────────────────────────── */
 .cashier-payment-column {
-  background: #f8fafc;
+  background: var(--lotus-surface-hover);
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -364,15 +364,15 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.9rem;
-  color: #475569;
+  color: var(--lotus-text-secondary);
 }
 
 .cashier-calc-row.final {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
   padding-top: 10px;
-  border-top: 2px dashed #cbd5e1;
+  border-top: 2px dashed var(--lotus-border-strong);
 }
 
 .cashier-calc-row.final .price {
@@ -388,7 +388,7 @@
 .cashier-method-title {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   text-transform: uppercase;
 }
 
@@ -401,11 +401,11 @@
 .cashier-method-btn {
   padding: 10px 4px;
   border-radius: 10px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--lotus-border-strong);
   background: #ffffff;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--lotus-text);
   cursor: pointer;
   transition: all 0.2s;
   text-align: center;
@@ -416,8 +416,8 @@
 }
 
 .cashier-method-btn.active {
-  border-color: #2a4736;
-  background: #2a4736;
+  border-color: var(--lotus-primary);
+  background: var(--lotus-primary);
   color: #ffffff;
 }
 
@@ -434,23 +434,23 @@
   background: #ffffff;
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
 }
 
 .cashier-cash-input-group label {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
 }
 
 .cashier-cash-input-group input {
   width: 100%;
   padding: 9px 12px;
   border-radius: 9px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   font-size: 0.95rem;
   font-weight: 600;
-  color: #1e3527;
+  color: var(--lotus-text);
   box-sizing: border-box;
   outline: none;
   background: #ffffff;
@@ -464,7 +464,7 @@
 
 .cashier-cash-input-group input::placeholder {
   font-weight: 400;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
 }
 
 .cashier-change-box {
@@ -479,7 +479,7 @@
 
 .cashier-qr-box {
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   border-radius: 12px;
   padding: 12px;
   text-align: center;
@@ -494,7 +494,7 @@
   height: 150px;
   border-radius: 8px;
   object-fit: contain;
-  background: #f8fafc;
+  background: var(--lotus-surface-hover);
 }
 
 /* VNPay Box */
@@ -530,7 +530,7 @@
   border-radius: 10px;
   padding: 10px;
   font-size: 0.78rem;
-  color: #334155;
+  color: var(--lotus-text);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -545,21 +545,21 @@
 .cashier-vnpay-card-row strong {
   font-family: monospace;
   font-size: 0.85rem;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .cashier-copy-btn {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--lotus-surface-muted);
+  border: 1px solid var(--lotus-border-strong);
   border-radius: 4px;
   padding: 1px 6px;
   font-size: 0.68rem;
   cursor: pointer;
-  color: #475569;
+  color: var(--lotus-text-secondary);
 }
 
 .cashier-copy-btn:hover {
-  background: #e2e8f0;
+  background: var(--lotus-border);
 }
 
 .cashier-vnpay-btn-group {
@@ -644,9 +644,9 @@
   width: 100%;
   padding: 7px 14px;
   border-radius: 9px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   background: #ffffff;
-  color: #1e3527;
+  color: var(--lotus-text);
   font-size: 0.82rem;
   font-weight: 600;
   font-family: inherit;
@@ -659,8 +659,8 @@
 }
 
 .cashier-print-btn:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: var(--lotus-surface-muted);
+  border-color: var(--lotus-text-muted);
 }
 
 /* ── Receipt Modal ─────────────────────────────────────────────── */
@@ -690,7 +690,7 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: #1e3527;
+  background: var(--lotus-text);
   color: #ffffff;
   padding: 14px 22px;
   border-radius: 12px;
@@ -747,8 +747,8 @@
 }
 
 .cashier-paid-method-tag {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--lotus-border);
+  color: var(--lotus-primary-hover);
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 0.78rem;
@@ -815,9 +815,9 @@
 .cashier-next-order-btn {
   width: 100%;
   padding: 10px;
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-text-secondary);
+  border: 1px solid var(--lotus-border-strong);
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 700;
@@ -826,14 +826,14 @@
 }
 
 .cashier-next-order-btn:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--lotus-border);
+  color: var(--lotus-primary-hover);
 }
 
 /* ── Loyalty / Customer Accumulation Box ─────────────────────────── */
 .cashier-loyalty-box {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   border-radius: 12px;
   padding: 12px;
   display: flex;
@@ -847,7 +847,7 @@
   justify-content: space-between;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--lotus-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -862,13 +862,13 @@
   min-width: 0;
   padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   font-size: 0.84rem;
   outline: none;
 }
 
 .cashier-loyalty-search input:focus {
-  border-color: #2a4736;
+  border-color: var(--lotus-primary);
   box-shadow: 0 0 0 2px rgba(42, 71, 54, 0.1);
 }
 
@@ -876,7 +876,7 @@
   padding: 7px 12px;
   border-radius: 8px;
   border: none;
-  background: #2a4736;
+  background: var(--lotus-primary);
   color: #ffffff;
   font-size: 0.8rem;
   font-weight: 600;
@@ -885,7 +885,7 @@
 }
 
 .cashier-loyalty-btn:hover:not(:disabled) {
-  background: #1e3527;
+  background: var(--lotus-text);
 }
 
 .cashier-loyalty-btn:disabled {
@@ -899,7 +899,7 @@
   gap: 4px;
   max-height: 130px;
   overflow-y: auto;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--lotus-surface-muted);
   padding-top: 6px;
 }
 
@@ -910,8 +910,8 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: 7px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   font-size: 0.8rem;
   cursor: pointer;
   text-align: left;
@@ -942,7 +942,7 @@
 
 .cashier-loyalty-name {
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
   font-size: 0.9rem;
 }
 
@@ -952,7 +952,7 @@
   gap: 8px;
   flex-wrap: wrap;
   font-size: 0.78rem;
-  color: #475569;
+  color: var(--lotus-text-secondary);
 }
 
 .cashier-loyalty-tier {
@@ -971,14 +971,14 @@
   justify-content: space-between;
   font-size: 0.78rem;
   padding-top: 6px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px dashed var(--lotus-border-strong);
   color: #047857;
   font-weight: 600;
 }
 
 .cashier-loyalty-quick-form {
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  background: var(--lotus-surface-hover);
+  border: 1px dashed var(--lotus-border-strong);
   border-radius: 8px;
   padding: 8px 10px;
   display: flex;
@@ -989,7 +989,7 @@
 .cashier-loyalty-quick-form input {
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   font-size: 0.8rem;
   outline: none;
 }

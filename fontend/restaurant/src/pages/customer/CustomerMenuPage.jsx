@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import '../../styles/pages/customer/customer-theme.css'
 import '../../styles/pages/customer/CustomerMenuPage.css'
 import { getAllCategories } from '../../services/categoryService'
 import { getAllMenuItems } from '../../services/menuItemService'
@@ -239,7 +240,9 @@ export default function CustomerMenuPage() {
     ).length
 
   return (
-    <div className="cmp-page">
+    <div className="cmp-page sv-theme">
+      <div className="sv-ambient-bg" />
+      <div className="sv-gold-pattern" />
 
       {/* ── SHARED NAVBAR ── */}
       <CustomerNavbar />

@@ -1,4 +1,4 @@
-/* ================================================================
+﻿/* ================================================================
    CUSTOMERS ADMIN PAGE — Synchronized with Lotus Admin System
    Self-contained modal, table action, and detail view styles
    ================================================================ */
@@ -26,7 +26,7 @@
   padding: 12px 12px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   letter-spacing: 0.04em;
 }
 
@@ -39,7 +39,7 @@
 /* ── Table Columns & Cells ────────────────────────────────────── */
 .cust-col-code {
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   font-size: 0.84rem;
 }
 
@@ -50,13 +50,13 @@
 }
 
 .cust-full-name {
-  color: #1e3527;
+  color: var(--lotus-text);
   font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
 }
 .cust-full-name:hover {
-  color: #2a4736;
+  color: var(--lotus-primary);
   text-decoration: underline;
 }
 
@@ -65,14 +65,14 @@
   align-items: center;
   gap: 6px;
   font-size: 0.76rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   white-space: nowrap;
   flex-wrap: nowrap;
 }
 
 .cust-tag-gender {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-text-secondary);
   padding: 2px 7px;
   border-radius: 5px;
   font-size: 0.72rem;
@@ -84,13 +84,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .cust-text-muted {
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   font-size: 0.82rem;
   white-space: nowrap;
 }
@@ -103,12 +103,12 @@
 
 .cust-phone-num {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--lotus-primary-hover);
   font-size: 0.88rem;
 }
 
 .cust-email-str {
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.78rem;
   max-width: 170px;
   overflow: hidden;
@@ -164,8 +164,8 @@
 
 .cust-visits-badge {
   display: inline-block;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-text-secondary);
   padding: 3px 9px;
   border-radius: 6px;
   font-size: 0.76rem;
@@ -186,9 +186,9 @@
   height: 28px;
   padding: 0 11px;
   border-radius: 7px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lotus-border);
   background: #ffffff;
-  color: #475569;
+  color: var(--lotus-text-secondary);
   font-size: 0.76rem;
   font-weight: 600;
   font-family: inherit;
@@ -201,9 +201,9 @@
 }
 
 .cust-action-btn.edit:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--lotus-surface-hover);
+  border-color: var(--lotus-border-strong);
+  color: var(--lotus-primary);
 }
 
 .cust-action-btn.danger {
@@ -265,7 +265,7 @@
 .cust-acc-username {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #1e3527;
+  color: var(--lotus-text);
 }
 
 .cust-acc-badge {
@@ -289,16 +289,16 @@
 }
 
 .cust-acc-badge.inactive {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--lotus-surface-muted);
+  color: var(--lotus-text-secondary);
 }
 
 .cust-create-acc-chip {
   padding: 4px 10px;
   border-radius: 7px;
-  border: 1px dashed #94a3b8;
-  background: #f8fafc;
-  color: #334155;
+  border: 1px dashed var(--lotus-text-muted);
+  background: var(--lotus-surface-hover);
+  color: var(--lotus-text);
   font-size: 0.74rem;
   font-weight: 600;
   font-family: inherit;
@@ -314,8 +314,8 @@
 }
 
 .cust-form-account-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -336,13 +336,13 @@
   gap: 8px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #1e3527;
+  color: var(--lotus-text);
   cursor: pointer;
 }
 
 .cust-detail-account-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -387,7 +387,7 @@
 .cust-empty-cell {
   text-align: center;
   padding: 44px 16px;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.86rem;
 }
 
@@ -395,8 +395,8 @@
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 2px solid #cbd5e1;
-  border-top-color: #2a4736;
+  border: 2px solid var(--lotus-border-strong);
+  border-top-color: var(--lotus-primary);
   border-radius: 50%;
   animation: spinCust 0.7s linear infinite;
   vertical-align: middle;
@@ -416,7 +416,7 @@
   margin-top: 12px;
   border-top: 1px solid #f0f4f1;
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
 }
 
 .cust-pagination-ctrls {
@@ -427,19 +427,19 @@
 
 .cust-page-nav-btn {
   padding: 6px 13px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   background: #ffffff;
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #334155;
+  color: var(--lotus-text);
   font-family: inherit;
   transition: all 0.15s ease;
 }
 .cust-page-nav-btn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--lotus-surface-hover);
+  border-color: var(--lotus-text-muted);
 }
 .cust-page-nav-btn:disabled {
   opacity: 0.5;
@@ -448,7 +448,7 @@
 
 .cust-page-current {
   font-weight: 600;
-  color: #1e3527;
+  color: var(--lotus-text);
 }
 
 /* ── Self-Contained Modal System (Lotus Admin Theme) ──────────── */
@@ -503,7 +503,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 20px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--lotus-surface-muted);
   flex-shrink: 0;
 }
 
@@ -511,7 +511,7 @@
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
   line-height: 1.3;
 }
 
@@ -520,8 +520,8 @@
   height: 34px;
   border-radius: 10px;
   border: none;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--lotus-surface-hover);
+  color: var(--lotus-text-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -530,8 +530,8 @@
   transition: all 0.15s ease;
 }
 .cust-modal-close:hover {
-  color: #0f172a;
-  background: #e2e8f0;
+  color: var(--lotus-primary);
+  background: var(--lotus-border);
 }
 
 .cust-modal-body {
@@ -574,7 +574,7 @@
 .cust-form-item label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--lotus-text);
 }
 
 .cust-form-item .req {
@@ -586,9 +586,9 @@
 .cust-form-item textarea {
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   font-size: 0.88rem;
-  color: #0f172a;
+  color: var(--lotus-primary);
   background: #ffffff;
   outline: none;
   font-family: inherit;
@@ -598,13 +598,13 @@
 .cust-form-item input:focus,
 .cust-form-item select:focus,
 .cust-form-item textarea:focus {
-  border-color: #2a4736;
+  border-color: var(--lotus-primary);
   box-shadow: 0 0 0 3px rgba(42, 71, 54, 0.1);
 }
 
 .cust-field-hint {
   font-size: 0.74rem;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
 }
 
 .cust-modal-footer {
@@ -613,8 +613,8 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 24px;
-  border-top: 1px solid #f1f5f9;
-  background: #f8fafc;
+  border-top: 1px solid var(--lotus-surface-muted);
+  background: var(--lotus-surface-hover);
   flex-shrink: 0;
 }
 
@@ -622,9 +622,9 @@
   height: 38px;
   padding: 0 16px;
   border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--lotus-border-strong);
   background: #ffffff;
-  color: #334155;
+  color: var(--lotus-text);
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;
@@ -636,9 +636,9 @@
   transition: all 0.15s ease;
 }
 .cust-btn-secondary:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background: var(--lotus-surface-muted);
+  border-color: var(--lotus-text-muted);
+  color: var(--lotus-primary);
 }
 .cust-btn-secondary:disabled {
   opacity: 0.55;
@@ -650,7 +650,7 @@
   padding: 0 18px;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #2a4736 0%, #1e3527 100%);
+  background: linear-gradient(135deg, var(--lotus-primary) 0%, var(--lotus-text) 100%);
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 600;
@@ -703,13 +703,13 @@
   margin: 0 0 8px;
   font-size: 1.08rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--lotus-primary);
 }
 
 .cust-confirm-card p {
   margin: 0 0 22px;
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   line-height: 1.5;
 }
 
@@ -731,7 +731,7 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #2a4736 0%, #1e3527 100%);
+  background: linear-gradient(135deg, var(--lotus-primary) 0%, var(--lotus-text) 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -753,8 +753,8 @@
 .cust-detail-id-chip {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
-  background: #f1f5f9;
+  color: var(--lotus-text-secondary);
+  background: var(--lotus-surface-muted);
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -766,8 +766,8 @@
 }
 
 .cust-metric-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 14px;
   padding: 14px 16px;
   display: flex;
@@ -790,12 +790,12 @@
 .cust-metric-box span {
   font-size: 0.76rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
 }
 .cust-metric-box strong {
   font-size: 1.12rem;
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
 }
 .cust-metric-box.points strong {
   color: #d97706;
@@ -814,7 +814,7 @@
   margin: 0;
   font-size: 0.9rem;
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -827,8 +827,8 @@
 }
 
 .cust-info-item {
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-surface-muted);
   border-radius: 10px;
   padding: 10px 14px;
   display: flex;
@@ -842,7 +842,7 @@
 .cust-info-label {
   font-size: 0.74rem;
   font-weight: 500;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -851,7 +851,7 @@
 .cust-info-value {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--lotus-primary);
   word-break: break-word;
 }
 
@@ -877,8 +877,8 @@
 .cust-orders-count-pill {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
-  background: #f1f5f9;
+  color: var(--lotus-text-secondary);
+  background: var(--lotus-surface-muted);
   padding: 3px 10px;
   border-radius: 99px;
 }
@@ -886,10 +886,10 @@
 .cust-empty-sub {
   padding: 22px 16px;
   text-align: center;
-  color: #94a3b8;
+  color: var(--lotus-text-muted);
   font-size: 0.83rem;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  background: var(--lotus-surface-hover);
+  border: 1px dashed var(--lotus-border-strong);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -911,25 +911,25 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   font-size: 0.84rem;
 }
 
 .cust-ord-table {
-  color: #64748b;
+  color: var(--lotus-text-secondary);
   font-size: 0.8rem;
 }
 
 .cust-ord-time {
   font-size: 0.76rem;
-  color: #64748b;
+  color: var(--lotus-text-secondary);
 }
 
 .cust-ord-amount {
   font-weight: 700;
-  color: #1e3527;
+  color: var(--lotus-text);
 }
 
 /* Points Preview */
@@ -938,11 +938,11 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--lotus-surface-hover);
+  border: 1px solid var(--lotus-border);
   border-radius: 10px;
   font-size: 0.86rem;
-  color: #334155;
+  color: var(--lotus-text);
 }
 
 .cust-pts-preview {
@@ -989,7 +989,7 @@
   animation: custToastIn 0.22s ease-out;
 }
 .cust-toast-msg.success {
-  background: #1e3527;
+  background: var(--lotus-text);
   color: #ffffff;
 }
 .cust-toast-msg.error {

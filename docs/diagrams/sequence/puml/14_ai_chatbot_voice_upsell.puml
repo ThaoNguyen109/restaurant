@@ -1,0 +1,82 @@
+@startuml
+title 14 - Sequence Diagram: Trợ lý AI Chatbot, Voice Order & Upsell (ChatController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Khách hàng" as Customer
+boundary "CustomerChatBox UI" as UI
+control "ChatController" as Ctrl
+control "ChatRateLimiterService" as Limiter
+control "GeminiService" as GeminiSvc
+entity "MenuItemRepository" as MenuRepo
+entity "ChatLogRepository" as LogRepo
+control "NotificationEventPublisher" as NotifPub
+database "MySQL DB" as DB
+participant "Google Gemini API" as Gemini
+
+autonumber
+
+alt Hỏi đáp Chatbot / Voice Order / Upsell
+    Customer -> UI: Gửi tin nhắn / Giọng nói / Mở giỏ hàng
+    activate UI
+    UI -> Ctrl: POST /api/chat\n(hoặc /voice-order, /upsell)
+    activate Ctrl
+    Ctrl -> Limiter: allowChat(clientIp)
+    activate Limiter
+    Limiter --> Ctrl: boolean
+    deactivate Limiter
+
+    alt Vượt quá giới hạn tần suất (Rate Limit)
+        Ctrl --> UI: 429 Too Many Requests
+        UI --> Customer: Thông báo thao tác quá nhanh
+    else Hợp lệ
+        Ctrl -> GeminiSvc: chat(request, clientIp)\n/ parseVoiceOrder() / suggestCartUpsell()
+        activate GeminiSvc
+        GeminiSvc -> MenuRepo: Lấy dữ liệu menu/combo/bàn làm ngữ cảnh
+        activate MenuRepo
+        MenuRepo -> DB: SELECT * FROM menu_items ...
+        DB --> MenuRepo: List<MenuItem>
+        MenuRepo --> GeminiSvc: List<MenuItem>
+        deactivate MenuRepo
+
+        GeminiSvc -> Gemini: HTTP POST generateContent\n(System Prompt + User Prompt)
+        activate Gemini
+        Gemini --> GeminiSvc: JSON / Text phản hồi từ AI
+        deactivate Gemini
+
+        opt Luồng Chat thông thường
+            GeminiSvc -> LogRepo: save(ChatLog)
+            activate LogRepo
+            LogRepo -> DB: INSERT INTO chat_logs
+            DB --> LogRepo: ChatLog
+            LogRepo --> GeminiSvc: ChatLog
+            deactivate LogRepo
+        end
+
+        GeminiSvc --> Ctrl: ChatResponse / VoiceOrder / Upsell
+        deactivate GeminiSvc
+        Ctrl --> UI: 200 OK
+        deactivate Ctrl
+        UI --> Customer: Hiển thị câu trả lời / Món gợi ý
+    end
+    deactivate UI
+
+else Chuyển tiếp nhân viên hỗ trợ (POST /api/chat/handoff)
+    Customer -> UI: Nhấn "Gặp nhân viên"
+    activate UI
+    UI -> Ctrl: POST /api/chat/handoff
+    activate Ctrl
+    Ctrl -> Limiter: allowHandoff(clientIp)
+    Ctrl -> GeminiSvc: createHandoffNotification(request)
+    activate GeminiSvc
+    GeminiSvc -> NotifPub: publishNotificationEvent(HANDOFF)
+    GeminiSvc --> Ctrl: message
+    deactivate GeminiSvc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Customer: Xác nhận lễ tân sẽ liên hệ ngay
+    deactivate UI
+end
+@enduml

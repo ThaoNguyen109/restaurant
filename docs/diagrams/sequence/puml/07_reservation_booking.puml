@@ -1,0 +1,98 @@
+@startuml
+title 07 - Sequence Diagram: Đặt bàn & Xác nhận lịch hẹn (ReservationController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Khách hàng / Lễ tân" as Actor
+boundary "Booking UI / Admin UI" as UI
+control "ReservationController" as Ctrl
+control "ReservationService" as Svc
+entity "RestaurantTableRepository" as TableRepo
+entity "CustomerRepository" as CustRepo
+entity "ReservationRepository" as ResRepo
+database "MySQL DB" as DB
+control "EmailService" as Email
+control "NotificationEventPublisher" as NotifPub
+control "WebSocketEventService" as WS
+
+autonumber
+
+alt Khách hàng đặt bàn (POST /api/reservations - Public)
+    Actor -> UI: Nhập SĐT, tên, email, giờ đến, số khách
+    activate UI
+    UI -> Ctrl: POST /api/reservations\n(ReservationRequest)
+    activate Ctrl
+    Ctrl -> Svc: createReservation(request)
+    activate Svc
+
+    opt Có chọn bàn cụ thể
+        Svc -> TableRepo: findById(tableId)
+        activate TableRepo
+        TableRepo -> DB: SELECT * FROM restaurant_tables WHERE id = ?
+        DB --> TableRepo: RestaurantTable
+        TableRepo --> Svc: RestaurantTable
+        deactivate TableRepo
+    end
+
+    Svc -> CustRepo: findByPhone(phone) / save(Customer)
+    activate CustRepo
+    CustRepo -> DB: SELECT / INSERT customers
+    DB --> CustRepo: Customer
+    CustRepo --> Svc: Customer
+    deactivate CustRepo
+
+    Svc -> ResRepo: save(Reservation[status=PENDING])
+    activate ResRepo
+    ResRepo -> DB: INSERT INTO reservations
+    DB --> ResRepo: savedReservation
+    ResRepo --> Svc: Reservation
+    deactivate ResRepo
+
+    Svc -> NotifPub: publishNotificationEvent(...)
+    Svc -> WS: sendReservationUpdate(response)
+
+    opt Khách hàng có cung cấp email
+        Svc -> Email: sendReservationConfirmationEmail(...)
+    end
+
+    Svc --> Ctrl: ReservationResponse
+    deactivate Svc
+    Ctrl --> UI: 201 Created
+    deactivate Ctrl
+    UI --> Actor: Hiển thị mã đặt bàn thành công
+    deactivate UI
+
+else Lễ tân xác nhận / Hủy đặt bàn (PATCH /api/reservations/{id}/status)
+    Actor -> UI: Chọn CONFIRMED / CANCELLED / COMPLETED
+    activate UI
+    UI -> Ctrl: PATCH /api/reservations/{id}/status
+    activate Ctrl
+    Ctrl -> Svc: updateStatus(id, request)
+    activate Svc
+    Svc -> ResRepo: findById(id) & save(reservation)
+    activate ResRepo
+    ResRepo -> DB: UPDATE reservations SET status = ?
+    DB --> ResRepo: Reservation
+    ResRepo --> Svc: Reservation
+    deactivate ResRepo
+
+    opt Chuyển trạng thái bàn tương ứng
+        Svc -> TableRepo: save(table)
+        activate TableRepo
+        TableRepo -> DB: UPDATE restaurant_tables SET status = ?
+        DB --> TableRepo: RestaurantTable
+        TableRepo --> Svc: RestaurantTable
+        deactivate TableRepo
+    end
+
+    Svc -> WS: sendReservationUpdate(response)
+    Svc --> Ctrl: ReservationResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Actor: Cập nhật trạng thái phiếu đặt bàn
+    deactivate UI
+end
+@enduml

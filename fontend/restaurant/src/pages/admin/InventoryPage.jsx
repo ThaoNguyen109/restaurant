@@ -37,8 +37,8 @@ function InventoryPage() {
   return (
     <AdminLayout
       title="Quản lý kho hàng"
-      subtitle="Kho nguyên liệu"
-      actions={<button className="primary-btn">+ Nhập kho</button>}
+      subtitle="Theo dõi tồn kho nguyên liệu và cảnh báo định mức tối thiểu"
+      actions={<button type="button" className="lotus-btn lotus-btn--primary">+ Nhập kho</button>}
     >
       {/* ── UNIFIED FILTER CARD ── */}
       <AdminFilterCard
@@ -82,29 +82,49 @@ function InventoryPage() {
           <tbody>
             {filteredInventory.length === 0 ? (
               <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
-                  Không tìm thấy nguyên liệu nào phù hợp với bộ lọc.
+                <td colSpan="6">
+                  <div className="lotus-empty">
+                    <p className="lotus-empty__title">Không tìm thấy nguyên liệu</p>
+                    <p className="lotus-empty__desc">
+                      Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc trạng thái tồn kho.
+                    </p>
+                  </div>
                 </td>
               </tr>
             ) : (
-              filteredInventory.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.name}</strong>
-                  </td>
-                  <td>{item.unit}</td>
-                  <td>{item.quantity}</td>
-                  <td>{item.minLevel}</td>
-                  <td>
-                    <span className={`status-badge status-${item.status}`}>
-                      {item.status === 'low' ? 'Sắp hết' : 'Bình thường'}
-                    </span>
-                  </td>
-                  <td>
-                    <button className="action-btn">Cập nhật</button>
-                  </td>
-                </tr>
-              ))
+              filteredInventory.map((item) => {
+                const ratio = item.minLevel > 0 ? Math.min(100, Math.round((item.quantity / (item.minLevel * 2)) * 100)) : 100
+                return (
+                  <tr key={item.id}>
+                    <td>
+                      <strong>{item.name}</strong>
+                    </td>
+                    <td>{item.unit}</td>
+                    <td>
+                      <div className="inv-stock-cell">
+                        <span className="inv-stock-qty">
+                          {item.quantity} {item.unit}
+                        </span>
+                        <div className="inv-stock-track" aria-hidden="true">
+                          <div
+                            className={`inv-stock-fill ${item.status === 'low' ? 'is-low' : 'is-ok'}`}
+                            style={{ width: `${ratio}%` }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td>{item.minLevel} {item.unit}</td>
+                    <td>
+                      <span className={`status-badge status-${item.status}`}>
+                        {item.status === 'low' ? 'Sắp hết' : 'Bình thường'}
+                      </span>
+                    </td>
+                    <td>
+                      <button type="button" className="action-btn">Cập nhật</button>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>

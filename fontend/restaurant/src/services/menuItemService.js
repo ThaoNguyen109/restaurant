@@ -102,3 +102,22 @@ export async function deleteMenuItem(id) {
   }
   return true
 }
+
+// 7. AI tự động viết mô tả món ăn cho Admin
+export async function generateMenuItemDescription({ name, mainIngredients, categoryName }) {
+  const response = await apiFetch('/api/menu-items/generate-description', {
+    method: 'POST',
+    headers: getAuthHeaders(false),
+    body: JSON.stringify({
+      name,
+      mainIngredients: mainIngredients || '',
+      categoryName: categoryName || '',
+    }),
+  })
+
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.message || 'Không thể tạo mô tả tự động')
+  }
+  return data
+}

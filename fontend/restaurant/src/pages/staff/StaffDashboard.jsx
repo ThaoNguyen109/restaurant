@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import '../../styles/pages/staff/StaffDashboard.css'
 import {
   getAllTables,
@@ -20,6 +20,7 @@ import { getAllCategories } from '../../services/categoryService'
 import { getImageFullUrl } from '../../services/apiClient'
 import { getRole } from '../../utils/auth'
 import { subscribeWebSocket } from '../../services/websocketService'
+import { parseVoiceOrder } from '../../services/chatService'
 import { playStaffNotification, playReservationAlert } from '../../utils/soundNotification'
 import NotificationBell from '../../components/common/NotificationBell'
 
@@ -115,6 +116,121 @@ function StaffDashboard() {
   const showToast = (message) => {
     setToast(message)
     setTimeout(() => setToast(null), 3000)
+  }
+
+  // ── Voice-to-Order cho Nhân viên phục vụ ─────────────────────────
+  const [showVoiceBar, setShowVoiceBar] = useState(false)
+  const [isListening, setIsListening] = useState(false)
+  const [voiceTranscript, setVoiceTranscript] = useState('')
+  const [voiceParsing, setVoiceParsing] = useState(false)
+  const recognitionRef = useRef(null)
+
+  const handleParseVoiceOrder = useCallback(async (textOverride) => {
+    const text = (textOverride ?? voiceTranscript).trim()
+    if (!text) {
+      showToast('Vui lòng nói hoặc nhập câu gọi món!')
+      return
+    }
+    setVoiceParsing(true)
+    try {
+      const res = await parseVoiceOrder(text)
+      const parsedItems = Array.isArray(res.items) ? res.items : []
+      if (parsedItems.length === 0) {
+        showToast(res.summary || 'Chưa nhận diện được món phù hợp trong thực đơn')
+        return
+      }
+      setCart((prev) => {
+        const next = [...prev]
+        for (const p of parsedItems) {
+          const isCombo = p.itemType === 'COMBO'
+          const key = isCombo ? `combo_${p.id}` : `dish_${p.id}`
+          const qty = Math.max(1, Number(p.quantity) || 1)
+          const idx = next.findIndex((item) =>
+            isCombo ? item.comboId === p.id : item.menuItemId === p.id
+          )
+          if (idx > -1) {
+            next[idx] = {
+              ...next[idx],
+              quantity: next[idx].quantity + qty,
+              note: p.note
+                ? next[idx].note
+                  ? `${next[idx].note}, ${p.note}`
+                  : p.note
+                : next[idx].note,
+            }
+          } else {
+            next.push({
+              key,
+              menuItemId: !isCombo ? p.id : undefined,
+              comboId: isCombo ? p.id : undefined,
+              name: p.name,
+              price: p.price,
+              quantity: qty,
+              note: p.note || '',
+              image: p.image,
+            })
+          }
+        }
+        return next
+      })
+      const namesPreview = parsedItems.map((i) => `${i.quantity}× ${i.name}`).join(', ')
+      showToast(`Đã thêm vào đơn: ${namesPreview}`)
+      setVoiceTranscript('')
+      setShowVoiceBar(false)
+    } catch (err) {
+      showToast(err.message || 'Lỗi xử lý gọi món bằng giọng nói')
+    } finally {
+      setVoiceParsing(false)
+    }
+  }, [voiceTranscript])
+
+  const handleToggleVoiceListening = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setShowVoiceBar(true)
+      showToast('Trình duyệt chưa hỗ trợ thu âm trực tiếp, hãy gõ nhanh vào ô gọi món!')
+      return
+    }
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop()
+      setIsListening(false)
+      return
+    }
+    setShowVoiceBar(true)
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'vi-VN'
+    recognition.interimResults = true
+    recognition.maxAlternatives = 1
+
+    let finalTranscript = ''
+    recognition.onstart = () => setIsListening(true)
+    recognition.onresult = (event) => {
+      let interim = ''
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript
+        if (event.results[i].isFinal) {
+          finalTranscript += t + ' '
+        } else {
+          interim += t
+        }
+      }
+      const combined = (finalTranscript || interim).trim()
+      if (combined) setVoiceTranscript(combined)
+    }
+    recognition.onerror = () => {
+      setIsListening(false)
+      showToast('Không thu được âm thanh rõ, vui lòng thử lại hoặc gõ nhanh!')
+    }
+    recognition.onend = () => {
+      setIsListening(false)
+      const finalClean = finalTranscript.trim()
+      if (finalClean) {
+        setVoiceTranscript(finalClean)
+        handleParseVoiceOrder(finalClean)
+      }
+    }
+    recognitionRef.current = recognition
+    recognition.start()
   }
 
   // ── Data Fetching ────────────────────────────────────────────────
@@ -867,26 +983,102 @@ function StaffDashboard() {
                   </button>
                 </div>
 
-                <div className="dish-search-input-wrap">
-                  <span className="search-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="11" cy="11" r="8"></circle>
-                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <div className="dish-search-row">
+                  <div className="dish-search-input-wrap">
+                    <span className="search-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      </svg>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Tìm theo tên món, đồ uống..."
+                      value={searchDish}
+                      onChange={e => setSearchDish(e.target.value)}
+                    />
+                    {searchDish && (
+                      <button type="button" className="clear-btn" onClick={() => setSearchDish('')}>
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`staff-voice-icon-btn ${isListening ? 'listening' : ''} ${showVoiceBar ? 'active' : ''}`}
+                    onClick={() => {
+                      if (showVoiceBar) {
+                        if (isListening && recognitionRef.current) {
+                          recognitionRef.current.stop()
+                          setIsListening(false)
+                        }
+                        setShowVoiceBar(false)
+                      } else {
+                        setShowVoiceBar(true)
+                      }
+                    }}
+                    title="Gọi món bằng giọng nói AI"
+                    aria-label="Gọi món bằng giọng nói AI"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" x2="12" y1="19" y2="22" />
                     </svg>
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="Tìm theo tên món, đồ uống..."
-                    value={searchDish}
-                    onChange={e => setSearchDish(e.target.value)}
-                  />
-                  {searchDish && (
-                    <button type="button" className="clear-btn" onClick={() => setSearchDish('')}>
-                      ✕
-                    </button>
-                  )}
+                  </button>
                 </div>
               </div>
+
+              {showVoiceBar && (
+                <div className="staff-voice-slim-bar">
+                  <button
+                    type="button"
+                    className={`staff-voice-slim-mic ${isListening ? 'listening' : ''}`}
+                    onClick={handleToggleVoiceListening}
+                    disabled={voiceParsing}
+                    title={isListening ? 'Bấm để dừng nghe' : 'Bấm để nói'}
+                  >
+                    {isListening ? '⏹' : '🎙️'}
+                  </button>
+                  <input
+                    type="text"
+                    className="staff-voice-slim-input"
+                    placeholder={isListening ? 'Đang nghe... hãy nói tên món & số lượng' : 'Nói hoặc gõ nhanh: "2 lẩu thái ít cay, 3 trà đào"'}
+                    value={voiceTranscript}
+                    onChange={(e) => setVoiceTranscript(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleParseVoiceOrder()
+                      }
+                    }}
+                    disabled={voiceParsing}
+                  />
+                  <button
+                    type="button"
+                    className="staff-voice-slim-send"
+                    onClick={() => handleParseVoiceOrder()}
+                    disabled={voiceParsing || !voiceTranscript.trim()}
+                  >
+                    {voiceParsing ? '⏳' : '✨ Thêm'}
+                  </button>
+                  <button
+                    type="button"
+                    className="staff-voice-slim-close"
+                    onClick={() => {
+                      if (isListening && recognitionRef.current) {
+                        recognitionRef.current.stop()
+                        setIsListening(false)
+                      }
+                      setShowVoiceBar(false)
+                    }}
+                    title="Đóng"
+                  >
+                    &times;
+                  </button>
+                </div>
+              )}
 
               {/* Danh mục lọc cuộn ngang (Swipeable category chips) */}
               {menuTab === 'dish' && (

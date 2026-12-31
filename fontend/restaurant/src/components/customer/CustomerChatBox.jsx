@@ -1,7 +1,33 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { sendChatMessage } from '../../services/chatService'
+import { sendChatMessage, requestChatHandoff } from '../../services/chatService'
 import '../../styles/components/CustomerChatBox.css'
+
+const CHAT_STORAGE_KEY = 'hoasen_chat_history_v1'
+
+function createWelcomeMessage() {
+  return {
+    id: 'welcome-1',
+    sender: 'bot',
+    text: 'Kính chào quý khách! Em là Trợ lý Hoa Sen 🌸. Em có thể hỗ trợ quý khách **đặt bàn trực tiếp**, **tra cứu đơn hàng**, **tư vấn món theo ngân sách / chế độ ăn**, hoặc **tính mã voucher lợi nhất** ạ!',
+    time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+  }
+}
+
+function loadSavedMessages() {
+  try {
+    const raw = localStorage.getItem(CHAT_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.slice(-40)
+      }
+    }
+  } catch {
+    // Ignore parse/storage errors
+  }
+  return [createWelcomeMessage()]
+}
 
 /**
  * Hàm hỗ trợ định dạng text (hỗ trợ in đậm **tên món** và xuống dòng tự nhiên)
@@ -54,15 +80,20 @@ export default function CustomerChatBox() {
     hasMoved: false,
   })
 
-  // Danh sách tin nhắn khởi tạo
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome-1',
-      sender: 'bot',
-      text: 'Kính chào quý khách! Em là Trợ lý Hoa Sen được tích hợp trí tuệ nhân tạo. Em rất sẵn lòng hỗ trợ quý khách tư vấn món ngon, chương trình khuyến mãi & voucher, hoặc hướng dẫn đặt bàn ạ! 🌸',
-      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-    },
-  ])
+  // Danh sách tin nhắn (khôi phục từ localStorage để không mất khi chuyển trang / F5)
+  const [messages, setMessages] = useState(loadSavedMessages)
+  const [showHandoffForm, setShowHandoffForm] = useState(false)
+  const [handoffForm, setHandoffForm] = useState({ customerName: '', customerPhone: '', summary: '' })
+  const [handoffSending, setHandoffSending] = useState(false)
+
+  // Lưu lịch sử chat vào localStorage mỗi khi có tin nhắn mới
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-40)))
+    } catch {
+      // Ignore quota errors
+    }
+  }, [messages])
 
   const chatBodyRef = useRef(null)
   const inputRef = useRef(null)
@@ -123,7 +154,7 @@ export default function CustomerChatBox() {
     const deltaX = touch.clientX - dragRef.current.startX
     const deltaY = touch.clientY - dragRef.current.startY
 
-    if (Math.hypot(deltaX, deltaY) > 5) {
+    if (Math.hypot(deltaX, deltaY) > 8) {
       dragRef.current.hasMoved = true
     }
 
@@ -158,7 +189,7 @@ export default function CustomerChatBox() {
     const onMouseMove = (moveEvent) => {
       const deltaX = moveEvent.clientX - dragRef.current.startX
       const deltaY = moveEvent.clientY - dragRef.current.startY
-      if (Math.hypot(deltaX, deltaY) > 5) {
+      if (Math.hypot(deltaX, deltaY) > 8) {
         dragRef.current.hasMoved = true
       }
       if (dragRef.current.hasMoved) {
@@ -181,14 +212,77 @@ export default function CustomerChatBox() {
     window.addEventListener('mouseup', onMouseUp)
   }
 
-  // Quick replies
-  const quickPrompts = [
-    { label: '🏷️ Khuyến mãi & Voucher', query: 'Nhà hàng hiện đang có những chương trình khuyến mãi, ưu đãi và mã voucher nào?' },
-    { label: '🍽️ Món ăn đặc sắc', query: 'Gợi ý cho tôi các món ăn đặc sắc và nổi bật nhất của nhà hàng Hoa Sen' },
-    { label: '📅 Cách đặt bàn', query: 'Tôi muốn hướng dẫn đặt bàn trước' },
-    { label: '🕒 Giờ mở cửa & Địa chỉ', query: 'Nhà hàng mở cửa lúc mấy giờ và ở đâu?' },
-    { label: '🥗 Món thanh đạm / Chay', query: 'Nhà hàng có các món thanh đạm hoặc món chay nào không?' },
+  // Quick replies mặc định ban đầu
+  const defaultQuickPrompts = [
+    { label: '📅 Đặt bàn trực tiếp', query: 'Tôi muốn đặt bàn trực tiếp qua chat' },
+    { label: '🔍 Tra cứu đơn / bàn', query: 'Kiểm tra trạng thái đơn hàng và bàn đã đặt của tôi' },
+    { label: '💸 Gợi ý theo ngân sách', query: 'Nhóm 4 người tầm 800k nên ăn gì ngon và dùng voucher nào?' },
+    { label: '🏷️ Tính voucher lợi nhất', query: 'Đơn 500k áp mã voucher nào lợi nhất?' },
+    { label: '🥗 Món chay / Ít cay', query: 'Nhà hàng có món thanh đạm, món chay hoặc ít cay cho trẻ em không?' },
   ]
+
+  // Lấy gợi ý câu hỏi động từ tin nhắn bot gần nhất (nếu có)
+  const lastBotMsg = [...messages].reverse().find((m) => m.sender === 'bot')
+  const activeQuickChips =
+    lastBotMsg?.quickReplies && lastBotMsg.quickReplies.length > 0
+      ? lastBotMsg.quickReplies.map((q) => ({ label: q, query: q }))
+      : defaultQuickPrompts
+
+  const handleClearHistory = () => {
+    const fresh = [createWelcomeMessage()]
+    setMessages(fresh)
+    setShowHandoffForm(false)
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(fresh))
+    } catch {
+      // Ignore
+    }
+  }
+
+  const handleOpenHandoff = (prefillSummary = '') => {
+    const lastUserMsg = [...messages].reverse().find((m) => m.sender === 'user')
+    setHandoffForm((prev) => ({
+      ...prev,
+      summary: prefillSummary || lastUserMsg?.text || 'Cần lễ tân hỗ trợ trực tiếp',
+    }))
+    setShowHandoffForm(true)
+  }
+
+  const handleSubmitHandoff = async (e) => {
+    e.preventDefault()
+    if (!handoffForm.summary.trim() || handoffSending) return
+    setHandoffSending(true)
+    try {
+      const res = await requestChatHandoff({
+        customerName: handoffForm.customerName,
+        customerPhone: handoffForm.customerPhone,
+        summary: handoffForm.summary,
+      })
+      setShowHandoffForm(false)
+      setHandoffForm({ customerName: '', customerPhone: '', summary: '' })
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-handoff-${Date.now()}`,
+          sender: 'bot',
+          text: res.message || 'Dạ em đã chuyển yêu cầu tới Lễ tân Hoa Sen rồi ạ! 🌸',
+          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        },
+      ])
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-handoff-err-${Date.now()}`,
+          sender: 'bot',
+          text: `Dạ chưa thể gửi yêu cầu tự động (${err.message}). Quý khách vui lòng gọi Hotline **(028) 3822 1234** để được lễ tân hỗ trợ ngay ạ! 🌸`,
+          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        },
+      ])
+    } finally {
+      setHandoffSending(false)
+    }
+  }
 
   const handleSend = async (overrideText) => {
     const textToSend = (overrideText || inputMessage).trim()
@@ -226,6 +320,8 @@ export default function CustomerChatBox() {
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         actionText: response.actionText,
         actionUrl: response.actionUrl,
+        quickReplies: response.quickReplies || [],
+        suggestHandoff: Boolean(response.suggestHandoff),
       }
       setMessages((prev) => [...prev, botMsg])
     } catch (error) {
@@ -271,7 +367,7 @@ export default function CustomerChatBox() {
 
   return (
     <aside
-      className={`ccb-container ${bubblePos.x !== null ? 'has-custom-pos' : ''}`}
+      className={`ccb-container ${bubblePos.x !== null && !isOpen ? 'has-custom-pos' : ''}`}
       style={
         bubblePos.x !== null && !isOpen
           ? { left: `${bubblePos.x}px`, top: `${bubblePos.y}px`, bottom: 'auto', right: 'auto' }
@@ -307,15 +403,18 @@ export default function CustomerChatBox() {
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onMouseDown={handleMouseDown}
-          title="Kéo thả để di chuyển · Nhấp để trò chuyện với AI"
-          aria-label="Mở khung trò chuyện hỗ trợ"
+          title="Trợ lý Hoa Sen — Nhấp để trò chuyện"
+          aria-label="Mở Trợ lý Hoa Sen"
         >
+          <span className="ccb-launcher-tooltip" aria-hidden="true">Trợ lý Hoa Sen</span>
           <div className="ccb-launcher-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
           </div>
-          <span className="ccb-launcher-ripple" />
+          <span className="ccb-launcher-lotus-mini" aria-hidden="true">
+            <img src="/lotus-logo.png" alt="" className="ccb-lotus-avatar-img" />
+          </span>
           {unreadCount > 0 && <span className="ccb-launcher-badge">{unreadCount}</span>}
         </button>
       )}
@@ -327,7 +426,7 @@ export default function CustomerChatBox() {
           <div className="ccb-header">
             <div className="ccb-header-info">
               <div className="ccb-avatar">
-                <span>HS</span>
+                <img src="/lotus-logo.png" alt="Hoa Sen" className="ccb-lotus-avatar-img" />
                 <span className="ccb-online-dot" title="Đang trực tuyến" />
               </div>
               <div className="ccb-header-text">
@@ -340,6 +439,17 @@ export default function CustomerChatBox() {
             </div>
 
             <div className="ccb-header-actions">
+              <button
+                className="ccb-header-btn"
+                onClick={handleClearHistory}
+                title="Cuộc trò chuyện mới"
+                aria-label="Xóa lịch sử trò chuyện"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              </button>
               <button
                 className="ccb-header-btn"
                 onClick={handleToggleMinimize}
@@ -373,7 +483,9 @@ export default function CustomerChatBox() {
                 {messages.map((m) => (
                   <div key={m.id} className={`ccb-message-row ${m.sender}`}>
                     {m.sender === 'bot' && (
-                      <div className="ccb-msg-avatar">HS</div>
+                      <div className="ccb-msg-avatar">
+                        <img src="/lotus-logo.png" alt="Hoa Sen" className="ccb-lotus-avatar-img" />
+                      </div>
                     )}
                     <div className="ccb-bubble-wrap">
                       <div className="ccb-bubble">
@@ -390,6 +502,14 @@ export default function CustomerChatBox() {
                             </svg>
                           </button>
                         )}
+                        {m.suggestHandoff && (
+                          <button
+                            className="ccb-handoff-btn"
+                            onClick={() => handleOpenHandoff()}
+                          >
+                            <span>🛎️ Gửi yêu cầu lễ tân hỗ trợ</span>
+                          </button>
+                        )}
                       </div>
                       <span className="ccb-time">{m.time}</span>
                     </div>
@@ -399,7 +519,9 @@ export default function CustomerChatBox() {
                 {/* Hiệu ứng đang nhập tin nhắn */}
                 {isTyping && (
                   <div className="ccb-message-row bot">
-                    <div className="ccb-msg-avatar">HS</div>
+                    <div className="ccb-msg-avatar">
+                      <img src="/lotus-logo.png" alt="Hoa Sen" className="ccb-lotus-avatar-img" />
+                    </div>
                     <div className="ccb-bubble-wrap">
                       <div className="ccb-bubble ccb-typing-bubble">
                         <span className="ccb-dot" />
@@ -411,10 +533,47 @@ export default function CustomerChatBox() {
                 )}
               </div>
 
-              {/* Quick suggestions pills */}
+              {/* Form chuyển tiếp lễ tân (Human Handoff) */}
+              {showHandoffForm && (
+                <form className="ccb-handoff-card" onSubmit={handleSubmitHandoff}>
+                  <div className="ccb-handoff-title">
+                    <span>🛎️ Chuyển yêu cầu tới Lễ tân</span>
+                    <button type="button" className="ccb-handoff-close" onClick={() => setShowHandoffForm(false)}>×</button>
+                  </div>
+                  <div className="ccb-handoff-row">
+                    <input
+                      type="text"
+                      className="ccb-handoff-input"
+                      placeholder="Tên của quý khách (tuỳ chọn)"
+                      value={handoffForm.customerName}
+                      onChange={(e) => setHandoffForm({ ...handoffForm, customerName: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      className="ccb-handoff-input"
+                      placeholder="Số điện thoại liên hệ"
+                      value={handoffForm.customerPhone}
+                      onChange={(e) => setHandoffForm({ ...handoffForm, customerPhone: e.target.value })}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    className="ccb-handoff-input"
+                    placeholder="Nội dung cần hỗ trợ..."
+                    value={handoffForm.summary}
+                    onChange={(e) => setHandoffForm({ ...handoffForm, summary: e.target.value })}
+                    required
+                  />
+                  <button type="submit" className="ccb-handoff-submit" disabled={handoffSending || !handoffForm.summary.trim()}>
+                    {handoffSending ? 'Đang gửi...' : 'Gửi lễ tân ngay'}
+                  </button>
+                </form>
+              )}
+
+              {/* Quick suggestions pills (Ngữ cảnh động + Mặc định) */}
               <div className="ccb-quick-prompts">
                 <div className="ccb-quick-scroll">
-                  {quickPrompts.map((p) => (
+                  {activeQuickChips.map((p) => (
                     <button
                       key={p.label}
                       className="ccb-quick-chip"
@@ -434,7 +593,7 @@ export default function CustomerChatBox() {
                     ref={inputRef}
                     type="text"
                     className="ccb-input"
-                    placeholder="Hỏi về món ăn, giá tiền, đặt bàn..."
+                    placeholder="Hỏi món ăn, đặt bàn, tra cứu đơn..."
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
                     onKeyDown={handleKeyDown}
@@ -454,7 +613,14 @@ export default function CustomerChatBox() {
                   </button>
                 </div>
                 <div className="ccb-footer-sub">
-                  Hotline đặt tiệc & hỗ trợ nhanh: <strong>(028) 3822 1234</strong>
+                  Hotline: <strong>(028) 3822 1234</strong> ·{' '}
+                  <button
+                    type="button"
+                    className="ccb-footer-handoff-link"
+                    onClick={() => handleOpenHandoff()}
+                  >
+                    Gặp lễ tân hỗ trợ
+                  </button>
                 </div>
               </div>
             </>

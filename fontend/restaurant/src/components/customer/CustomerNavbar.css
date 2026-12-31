@@ -1,5 +1,6 @@
 /* ============================================================
    CustomerNavbar.css – Shared Header for Customer Pages
+   Theme: Sen Việt / Hoa Sen Dark Emerald & Gold Fine Dining
    ============================================================ */
 
 .cp-navbar {
@@ -11,15 +12,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 36px;
+  padding: 0 40px;
   height: 76px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(45, 106, 79, 0.15);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: rgba(11, 26, 20, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(201, 164, 90, 0.25);
+  transition: background 0.45s ease, backdrop-filter 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease, height 0.45s ease;
+  font-family: 'Cormorant Garamond', 'Be Vietnam Pro', Georgia, serif;
 }
 
 .cp-navbar * {
@@ -28,8 +28,9 @@
 
 .cp-navbar.scrolled {
   height: 68px;
-  box-shadow: 0 6px 24px rgba(45, 106, 79, 0.1);
-  border-bottom-color: rgba(45, 106, 79, 0.25);
+  background: rgba(8, 20, 15, 0.94);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+  border-bottom-color: rgba(201, 164, 90, 0.36);
 }
 
 .cp-nav-logo {
@@ -38,73 +39,129 @@
   gap: 12px;
   text-decoration: none;
   flex-shrink: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 0.68, 0, 1);
+}
+
+.cp-nav-logo:hover {
+  transform: translateY(-1px);
 }
 
 .cp-nav-logo-icon {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(circle, rgba(233, 216, 169, 0.22) 0%, rgba(216, 193, 138, 0.08) 48%, transparent 72%);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  transition: filter 0.4s ease, transform 0.45s cubic-bezier(0.22, 0.68, 0, 1);
 }
 
-.cp-lotus-svg {
-  filter: drop-shadow(0 2px 6px rgba(45, 106, 79, 0.3));
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.cp-nav-logo:hover .cp-nav-logo-icon {
+  transform: scale(1.06);
+  filter: brightness(1.08);
 }
 
-.cp-nav-logo:hover .cp-lotus-svg {
-  transform: rotate(6deg) scale(1.06);
+.cp-lotus-svg,
+.cp-lotus-img {
+  position: relative;
+  z-index: 1;
+  border-radius: 50%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(233, 216, 169, 0.38));
+}
+
+.cp-nav-logo-icon .cp-lotus-img {
+  width: 100%;
+  height: 100%;
+  transform: scale(1.28);
 }
 
 .cp-nav-logo-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .cp-nav-logo-text strong {
-  font-family: 'Playfair Display', serif;
-  font-size: 21px;
-  font-weight: 700;
-  color: #2d6a4f;
-  letter-spacing: 0.02em;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 20.5px;
+  font-weight: 600;
+  color: #f0dca6;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .cp-nav-logo-text small {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #d86888;
-  letter-spacing: 0.14em;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #c6cdc7;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+  margin-top: 3px;
 }
 
 .cp-nav-links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .cp-nav-links > li > a {
-  font-size: 14.5px;
-  font-weight: 500;
-  color: #374151;
-  text-decoration: none;
-  padding: 8px 13px;
-  border-radius: 10px;
-  white-space: nowrap;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cp-nav-links > li > a:hover,
-.cp-nav-links > li > a.active {
-  color: #2d6a4f;
-  background: #edf7f2;
-}
-
-.cp-nav-links > li > a.active {
+  position: relative;
+  display: inline-block;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18px;
   font-weight: 600;
+  color: #f7f3eb;
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: color 0.3s ease, transform 0.3s cubic-bezier(0.22, 0.68, 0, 1);
+}
+
+.cp-nav-links > li > a::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 5px;
+  height: 1px;
+  background: #f0dca6;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.22, 0.68, 0, 1);
+}
+
+.cp-nav-links > li > a:hover {
+  color: #f0dca6;
+  transform: translateY(-1px);
+}
+
+.cp-nav-links > li > a:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.cp-nav-links > li > a.active {
+  color: #f0dca6;
+  background: transparent;
+  font-weight: 700;
+}
+
+.cp-nav-links > li > a.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .cp-nav-account-item {
@@ -120,10 +177,10 @@
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  background: #edf7f2;
-  border: 1px solid rgba(45, 106, 79, 0.2);
-  width: 40px;
-  height: 40px;
+  background: rgba(201, 164, 90, 0.12);
+  border: 1px solid rgba(201, 164, 90, 0.35);
+  width: 42px;
+  height: 42px;
   border-radius: 10px;
   padding: 8px;
 }
@@ -132,9 +189,9 @@
   display: block;
   width: 20px;
   height: 2px;
-  background: #2d6a4f;
+  background: #f0dca6;
   border-radius: 2px;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.3s cubic-bezier(0.22, 0.68, 0, 1);
 }
 
 @media (max-width: 1024px) {
@@ -148,12 +205,13 @@
     top: 76px;
     left: 0;
     right: 0;
-    background: #ffffff;
+    background: rgba(11, 26, 20, 0.98);
+    backdrop-filter: blur(20px);
     flex-direction: column;
     padding: 24px;
     gap: 10px;
-    border-bottom: 1px solid rgba(45, 106, 79, 0.15);
-    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid rgba(201, 164, 90, 0.28);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
   }
 
   .cp-nav-links.open {
@@ -171,8 +229,13 @@
     padding: 12px;
   }
 
+  .cp-nav-links > li > a::after {
+    display: none;
+  }
+
   .cp-nav-account-item {
     margin-left: 0;
+    justify-content: center;
   }
 }
 

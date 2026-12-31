@@ -1,0 +1,172 @@
+/* ============================================================
+   customer-theme.css — SEN VIỆT / HOA SEN LUXURY DESIGN TOKENS
+   Shared dark emerald & gold fine-dining palette, ambient layers,
+   typography, buttons, and micro-interactions for Customer UI.
+   ============================================================ */
+
+.sv-theme {
+  --sv-bg-base: #102019;
+  --sv-bg-deep: #0B1510;
+  --sv-bg-card: rgba(23, 43, 33, 0.88);
+  --sv-bg-card-solid: #172B21;
+  --sv-bg-card-hover: rgba(28, 52, 40, 0.94);
+  --sv-gold: #D8C18A;
+  --sv-gold-bright: #E9D8A9;
+  --sv-gold-soft: rgba(216, 193, 138, 0.26);
+  --sv-gold-border: rgba(216, 193, 138, 0.42);
+  --sv-rose: #d86888;
+  --sv-rose-hover: #c35373;
+  --sv-rose-soft: rgba(216, 104, 136, 0.16);
+  --sv-text: #F4F0E5;
+  --sv-text-muted: #B8B5A7;
+  --sv-text-dim: #8E8C80;
+  --sv-shadow-lux: 0 22px 54px rgba(5, 11, 8, 0.45);
+  --sv-ease-lux: cubic-bezier(0.22, 0.68, 0, 1);
+
+  --sv-font-display: 'Playfair Display', 'Georgia', serif;
+  --sv-font-serif: 'Cormorant Garamond', 'Georgia', serif;
+  --sv-font-sans: 'Inter', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  position: relative;
+  min-height: 100vh;
+  color: var(--sv-text);
+  background-color: var(--sv-bg-base);
+  font-family: var(--sv-font-sans);
+  overflow-x: hidden;
+}
+
+/* ── Ambient Background & Drifting Gold Pattern ── */
+.sv-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(216, 193, 138, 0.1), transparent 44%),
+    radial-gradient(circle at 86% 78%, rgba(23, 43, 33, 0.65), transparent 48%),
+    linear-gradient(155deg, #172B21 0%, #102019 55%, #0B1510 100%);
+}
+
+.sv-gold-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.13;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23d4af5f' stroke-width='0.8'%3E%3Cpath d='M0 130 Q65 60 130 130 T260 130'/%3E%3Cpath d='M0 195 Q65 125 130 195 T260 195' stroke-opacity='0.45'/%3E%3Cpath d='M0 65 Q65 -5 130 65 T260 65' stroke-opacity='0.45'/%3E%3Ccircle cx='130' cy='130' r='48' stroke-dasharray='3 6' stroke-opacity='0.65'/%3E%3Ccircle cx='130' cy='130' r='22' stroke-opacity='0.4'/%3E%3C/g%3E%3C/svg%3E");
+  animation: svPatternDrift 52s linear infinite;
+}
+
+@keyframes svPatternDrift {
+  from { background-position: 0 0; }
+  to { background-position: 260px 260px; }
+}
+
+.sv-theme > main,
+.sv-theme > footer,
+.sv-theme > section {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Scroll Progress Bar ── */
+.sv-scroll-progress {
+  position: fixed;
+  z-index: 1100;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #a98138, #f4dfa5);
+  box-shadow: 0 0 12px rgba(240, 220, 166, 0.55);
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* ── Shared Luxury Buttons ── */
+.sv-btn-gold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f7e6b3 0%, #d4af5f 55%, #b58d38 100%);
+  color: #0b1a14;
+  border: 1px solid #f8eab9;
+  padding: 13px 30px;
+  border-radius: 999px;
+  font-family: var(--sv-font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.35s var(--sv-ease-lux), box-shadow 0.35s ease;
+}
+
+.sv-btn-gold::before,
+.sv-btn-outline::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -80%;
+  left: -35%;
+  width: 24%;
+  height: 260%;
+  transform: rotate(25deg);
+  background: rgba(255, 255, 255, 0.32);
+  transition: left 0.65s var(--sv-ease-lux);
+}
+
+.sv-btn-gold:hover,
+.sv-btn-outline:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+.sv-btn-gold:hover::before,
+.sv-btn-outline:hover::before {
+  left: 125%;
+}
+
+.sv-btn-outline {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--sv-gold-bright);
+  border: 1px solid var(--sv-gold-soft);
+  padding: 13px 28px;
+  border-radius: 999px;
+  font-family: var(--sv-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.35s var(--sv-ease-lux), box-shadow 0.35s ease, border-color 0.3s ease;
+}
+
+.sv-btn-outline:hover {
+  border-color: var(--sv-gold-bright);
+  background: rgba(201, 164, 90, 0.12);
+}
+
+/* ── Shared Animations ── */
+@keyframes svOrbitSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes svHeroTextIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-gold-pattern {
+    animation: none !important;
+  }
+}

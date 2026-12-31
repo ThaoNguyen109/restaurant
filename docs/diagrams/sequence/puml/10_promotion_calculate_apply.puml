@@ -1,0 +1,87 @@
+@startuml
+title 10 - Sequence Diagram: Khuyến mãi, Tính toán & Áp dụng giảm giá (PromotionController)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+actor "Khách hàng / Thu ngân" as Actor
+boundary "Checkout / Promotion UI" as UI
+control "PromotionController" as Ctrl
+control "PromotionService" as Svc
+control "PromotionStrategyFactory" as Factory
+entity "PromotionRepository" as PromoRepo
+entity "OrderRepository" as OrderRepo
+database "MySQL DB" as DB
+
+autonumber
+
+alt Tính toán trước mức giảm giá (POST /api/promotions/calculate)
+    Actor -> UI: Nhập mã khuyến mãi / chọn ưu đãi
+    activate UI
+    UI -> Ctrl: POST /api/promotions/calculate\n(PromotionCalculationRequest)
+    activate Ctrl
+    Ctrl -> Svc: calculatePromotion(request)
+    activate Svc
+    Svc -> PromoRepo: findByCodeIgnoreCase(code)
+    activate PromoRepo
+    PromoRepo -> DB: SELECT * FROM promotions WHERE code = ?
+    DB --> PromoRepo: Promotion
+    PromoRepo --> Svc: Optional<Promotion>
+    deactivate PromoRepo
+
+    Svc -> Svc: Kiểm tra hiệu lực, thời gian, giá trị đơn tối thiểu
+    Svc -> Factory: getStrategy(promotion.discountType)
+    activate Factory
+    Factory --> Svc: DiscountStrategy (Percentage / Fixed / ...)
+    deactivate Factory
+
+    Svc -> Svc: strategy.calculateDiscount(subtotal, promotion)
+    Svc --> Ctrl: PromotionCalculationResponse(discountAmount, finalTotal)
+    deactivate Svc
+    Ctrl --> UI: 200 OK
+    deactivate Ctrl
+    UI --> Actor: Hiển thị số tiền được giảm
+    deactivate UI
+
+else Áp dụng mã khuyến mãi vào đơn hàng (POST /api/promotions/order/{orderId}/apply)
+    Actor -> UI: Nhấn "Áp dụng mã" cho hóa đơn
+    activate UI
+    UI -> Ctrl: POST /api/promotions/order/{orderId}/apply?code=...
+    activate Ctrl
+    Ctrl -> Svc: applyPromotionToOrder(orderId, code)
+    activate Svc
+    Svc -> OrderRepo: findById(orderId)
+    activate OrderRepo
+    OrderRepo -> DB: SELECT * FROM orders WHERE id = ?
+    DB --> OrderRepo: Order
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    Svc -> PromoRepo: findByCodeIgnoreCase(code)
+    activate PromoRepo
+    PromoRepo -> DB: SELECT * FROM promotions WHERE code = ?
+    DB --> PromoRepo: Promotion
+    PromoRepo --> Svc: Promotion
+    deactivate PromoRepo
+
+    Svc -> Factory: getStrategy(promotion.discountType)
+    activate Factory
+    Factory --> Svc: DiscountStrategy
+    deactivate Factory
+
+    Svc -> OrderRepo: save(order[discountAmount, finalAmount, promotion])
+    activate OrderRepo
+    OrderRepo -> DB: UPDATE orders SET discount_amount = ?, total_amount = ?
+    DB --> OrderRepo: savedOrder
+    OrderRepo --> Svc: Order
+    deactivate OrderRepo
+
+    Svc --> Ctrl: OrderResponse
+    deactivate Svc
+    Ctrl --> UI: 200 OK (OrderResponse)
+    deactivate Ctrl
+    UI --> Actor: Cập nhật tổng tiền hóa đơn sau giảm giá
+    deactivate UI
+end
+@enduml
